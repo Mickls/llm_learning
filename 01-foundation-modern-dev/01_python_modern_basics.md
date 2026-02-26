@@ -150,6 +150,7 @@ pip freeze > requirements.txt
 先创建包标记文件（避免测试导入失败）：
 
 ```bash
+mkdir -p src tests
 touch src/__init__.py
 ```
 

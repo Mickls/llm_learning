@@ -37,6 +37,7 @@ ls -l
 修改脚本执行权限：
 
 ```bash
+touch run.sh
 chmod +x run.sh
 ```
 
@@ -48,13 +49,13 @@ chmod +x run.sh
 
 - `pwd`：无参数
 - `ls -la`：`ls [选项] [路径]`
-- `cd path/to/project`：`cd <目录路径>`
+- `cd .  (replace with your project dir)`：`cd <目录路径>`
 - `mkdir -p data/raw data/processed`：`mkdir -p <目录1> <目录2> ...`
 
 ```bash
 pwd
 ls -la
-cd path/to/project
+cd .  (replace with your project dir)
 mkdir -p data/raw data/processed
 ```
 
@@ -68,7 +69,7 @@ mkdir -p data/raw data/processed
   作用：列出目录内容（含隐藏文件和详细信息）
   预期结果：能看到类似 `.gitignore` 这类隐藏文件
 
-- `cd path/to/project`
+- `cd .  (replace with your project dir)`
   作用：切换到目标目录
   预期结果：再次运行 `pwd`，路径变成目标目录
 
