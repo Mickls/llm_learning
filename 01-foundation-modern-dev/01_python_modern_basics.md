@@ -203,6 +203,8 @@ if __name__ == "__main__":
 ```bash
 printf 'print("stage01 demo")
 ' > src/main.py
+printf 'print("stage01 demo")
+' > src/main.py
 python src/main.py
 ```
 
@@ -236,12 +238,18 @@ def test_avg_word_length_basic() -> None:
 printf 'def test_smoke():
     assert True
 ' > tests/test_text_stats.py
+printf 'def test_smoke():
+    assert True
+' > tests/test_text_stats.py
 python -m pytest -q
 ```
 
 如果 `pytest` 不可用，可先用下面命令做临时语法检查（仅兜底，不等价于测试）：
 
 ```bash
+printf 'def dummy():
+    return 1
+' > src/text_stats.py
 printf 'def dummy():
     return 1
 ' > src/text_stats.py
