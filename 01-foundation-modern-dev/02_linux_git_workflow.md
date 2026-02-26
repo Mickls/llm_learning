@@ -86,6 +86,7 @@ mkdir -p data/raw data/processed
 - `find <起始目录> -name "<文件名模式>"`
 
 ```bash
+touch README.md
 cat README.md
 less README.md
 rg "TODO"
