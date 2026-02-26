@@ -154,6 +154,8 @@ printf 'print("stage01 demo")
 ' > src/main.py
 printf 'print("stage01 demo")
 ' > src/main.py
+printf 'print("stage01 demo")
+' > src/main.py
 python src/main.py > output.txt
 cat output.txt | rg "word_count"
 ```
