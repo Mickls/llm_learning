@@ -148,6 +148,8 @@ top
 - `<命令1> | <命令2>`
 
 ```bash
+printf 'print("stage01 demo")
+' > src/main.py
 python src/main.py > output.txt
 cat output.txt | rg "word_count"
 ```
