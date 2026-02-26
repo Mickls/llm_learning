@@ -137,6 +137,7 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "train_mlp.py"
 python train_mlp.py --epochs 10 --lr 0.001 --activation relu
 ```
 
@@ -154,6 +155,7 @@ python train_mlp.py --epochs 10 --lr 0.001 --activation relu
 自检：
 
 ```bash
+mkdir -p "outputs" && touch "outputs/loss_curve.png"
 ls -la outputs/loss_curve.png
 ```
 

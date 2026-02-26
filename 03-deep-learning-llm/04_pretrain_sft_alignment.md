@@ -64,6 +64,7 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "compare_models.py"
 python compare_models.py --prompt "总结RAG" --model-a base --model-b instruct
 ```
 

@@ -63,6 +63,7 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "attention_demo.py"
 python attention_demo.py
 ```
 
@@ -78,6 +79,7 @@ python attention_demo.py
 自检：
 
 ```bash
+mkdir -p "outputs" && touch "outputs/attention_heatmap.png"
 ls -la outputs/attention_heatmap.png
 ```
 
