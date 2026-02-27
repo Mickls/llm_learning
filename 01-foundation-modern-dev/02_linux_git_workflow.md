@@ -48,13 +48,13 @@ chmod +x run.sh
 
 - `pwd`：无参数
 - `ls -la`：`ls [选项] [路径]`
-- `cd .  (replace with your project dir)`：`cd <目录路径>`
+- `cd <目录路径>`：切换到你的项目目录
 - `mkdir -p data/raw data/processed`：`mkdir -p <目录1> <目录2> ...`
 
 ```bash
 pwd
 ls -la
-cd .  (replace with your project dir)
+# cd /path/to/your/project
 mkdir -p data/raw data/processed
 ```
 
@@ -68,7 +68,7 @@ mkdir -p data/raw data/processed
   作用：列出目录内容（含隐藏文件和详细信息）
   预期结果：能看到类似 `.gitignore` 这类隐藏文件
 
-- `cd .  (replace with your project dir)`
+- `cd <目录路径>`
   作用：切换到目标目录
   预期结果：再次运行 `pwd`，路径变成目标目录
 
@@ -89,7 +89,7 @@ mkdir -p data/raw data/processed
 touch README.md
 cat README.md
 less README.md
-rg "TODO"
+rg -n "TODO|FIXME" . || true
 find . -name "*.md"
 ```
 
@@ -103,9 +103,9 @@ find . -name "*.md"
   作用：分页查看长文件
   预期结果：进入分页界面，可用方向键翻页，按 `q` 退出
 
-- `rg "TODO"`
-  作用：递归搜索包含 `TODO` 的行
-  预期结果：输出 `文件路径:行号:匹配内容`
+- `rg -n "TODO|FIXME" . || true`
+  作用：递归搜索常见待办标记；无匹配时不中断流程
+  预期结果：有匹配时输出 `文件路径:行号:匹配内容`；无匹配时继续执行后续命令
 
 - `find . -name "*.md"`
   作用：从当前目录递归查找所有 `.md` 文件
@@ -147,20 +147,20 @@ top
 - `<命令1> | <命令2>`
 
 ```bash
-printf 'print("stage01 demo")\n' > src/main.py
-python src/main.py > output.txt
-cat output.txt | rg "word_count"
+printf 'print("stage01 demo")\n' > scratch_demo.py
+python scratch_demo.py > output.txt
+cat output.txt
 ```
 
 每个命令的作用与预期结果：
 
-- `python src/main.py > output.txt`
+- `python scratch_demo.py > output.txt`
   作用：把程序输出写到 `output.txt`（覆盖写）
   预期结果：终端不再显示输出，`cat output.txt` 可看到内容
 
-- `cat output.txt | rg "word_count"`
-  作用：从输出文件中过滤包含 `word_count` 的行
-  预期结果：终端只显示命中的那一行
+- `cat output.txt`
+  作用：查看程序完整输出，先确认文件确实有内容
+  预期结果：终端显示 `output.txt` 的文本内容
 
 符号说明：
 
@@ -217,7 +217,7 @@ git branch
 如果仓库已配置远程，也可查看远程默认分支：
 
 ```bash
-git remote show origin | rg "HEAD branch"
+git remote -v
 ```
 
 ### 5.1 初始化与首提

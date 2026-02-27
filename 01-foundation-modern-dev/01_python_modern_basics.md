@@ -85,7 +85,8 @@ python3 -V
 示例（把路径替换成你机器上实际可用路径）：
 
 ```bash
-<python绝对路径> -m venv .venv
+# 示例：将下面路径替换为你本机解释器路径（此行仅示意，不直接执行）
+# /usr/bin/python3 -m venv .venv
 source .venv/bin/activate
 python -V
 which python
@@ -112,7 +113,9 @@ which python
 ```bash
 mkdir -p ai_learning_starter
 cd ai_learning_starter
-<python绝对路径> -m venv .venv  # 替换为你在 4.0 选定的解释器路径
+python -m venv .venv
+# 若需指定解释器，使用你在 4.0 选定的绝对路径，例如：
+# /usr/bin/python3 -m venv .venv
 source .venv/bin/activate
 which python
 python -V
@@ -187,7 +190,7 @@ def avg_word_length(text: str) -> float:
 `src/main.py`
 
 ```python
-from text_stats import avg_word_length, top_k_words, word_count
+from src.text_stats import avg_word_length, top_k_words, word_count
 
 
 if __name__ == "__main__":
@@ -200,8 +203,7 @@ if __name__ == "__main__":
 运行：
 
 ```bash
-printf 'print("stage01 demo")\n' > src/main.py
-python src/main.py
+python -m src.main
 ```
 
 ### 4.4 写测试
@@ -231,16 +233,15 @@ def test_avg_word_length_basic() -> None:
 运行：
 
 ```bash
-printf 'def test_smoke():\n    assert True\n' > tests/test_text_stats.py
 python -m pytest -q
 ```
+
+预期：输出中包含 `4 passed`（或更多），且退出码为 0。
 
 如果 `pytest` 不可用，可先用下面命令做临时语法检查（仅兜底，不等价于测试）：
 
 ```bash
-printf 'def dummy():\n    return 1\n' > src/text_stats.py
-python -c "open('src/text_stats.py','w').write('def dummy():\n    return 1\n')"
-python -m py_compile src/text_stats.py tests/test_text_stats.py
+python -m compileall src tests
 ```
 
 ### 4.5 最小工程质量检查
@@ -357,7 +358,7 @@ __pycache__/
 ## 10. 验收标准
 
 - 在新机器上按 README 可 10 分钟内跑通
-- `python src/main.py` 可运行
+- `python -m src.main` 可运行
 - `python -m pytest -q` 全通过
 - 代码出现非法输入时会给出明确异常
 # Python 现代开发基础
