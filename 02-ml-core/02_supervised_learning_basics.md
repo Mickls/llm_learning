@@ -16,6 +16,8 @@ pip install scikit-learn pandas matplotlib
 
 预期结果：安装完成无报错。
 
+若安装失败：这是阻塞项，不允许降级伪通过。请立即停止并向 Leader/用户上报失败命令和报错信息。
+
 依赖说明（为什么用）：
 
 - `scikit-learn`：快速完成传统 ML 建模与评估，适合入门验证思路
@@ -47,7 +49,8 @@ pip install scikit-learn pandas matplotlib
 
 保存脚本：`train_compare.py`
 
-```python
+```bash
+cat > train_compare.py <<'PY'
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import f1_score
@@ -70,7 +73,9 @@ pred_rf = rf.predict(X_valid)
 
 print("f1_logistic:", f1_score(y_valid, pred_lr))
 print("f1_random_forest:", f1_score(y_valid, pred_rf))
+PY
 ```
+
 
 关键函数说明：
 
@@ -98,7 +103,8 @@ python train_compare.py
 
 保存脚本：`regression_compare.py`
 
-```python
+```bash
+cat > regression_compare.py <<'PY'
 import time
 
 from sklearn.datasets import load_diabetes
@@ -129,7 +135,9 @@ for name, model in models.items():
         f"{name} mae={mean_absolute_error(y_valid, pred):.4f} "
         f"rmse={rmse(y_valid, pred):.4f} train_sec={sec:.4f}"
     )
+PY
 ```
+
 
 运行命令：
 
@@ -224,7 +232,3 @@ PY
 - 能说清每个模型优缺点
 - baseline 选择有证据
 - 能解释分类指标（F1）与回归指标（MAE/RMSE）的区别
-
-## 学习目标（自动补充）
-- 明确本章要掌握的概念、输入输出与最小可运行路径。
-- 能解释关键术语并完成一个最小可复现示例。

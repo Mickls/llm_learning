@@ -12,6 +12,8 @@
 pip install scikit-learn pandas matplotlib seaborn
 ```
 
+若安装失败：这是阻塞项，不允许跳过评估链路。请立即停止并向 Leader/用户上报失败命令和报错信息。
+
 依赖说明：
 
 - `scikit-learn`：提供分类指标、混淆矩阵等评估函数
@@ -33,7 +35,8 @@ pip install scikit-learn pandas matplotlib seaborn
 
 创建脚本 `evaluate.py`：
 
-```python
+```bash
+cat > evaluate.py <<'PY'
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.datasets import load_breast_cancer
@@ -56,7 +59,9 @@ cm = confusion_matrix(y_valid, pred)
 sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
 plt.title("Confusion Matrix")
 plt.savefig("confusion_matrix.png", dpi=150)
+PY
 ```
+
 
 关键调用说明：
 
@@ -67,13 +72,14 @@ plt.savefig("confusion_matrix.png", dpi=150)
 运行：
 
 ```bash
-python evaluate.py
+python evaluate.py | tee evaluation_report.md
 ```
 
 预期结果：
 
 - 终端输出分类报告
 - 目录生成 `confusion_matrix.png`
+- 目录生成 `evaluation_report.md`
 
 结果解读：
 
@@ -85,6 +91,7 @@ python evaluate.py
 
 ```bash
 ls -la confusion_matrix.png
+ls -la evaluation_report.md
 ```
 
 ## 6. 误差分析步骤
@@ -108,7 +115,3 @@ ls -la confusion_matrix.png
 
 - 结论有数据证据
 - 改进建议能立刻进入下一轮实验
-
-## 学习目标（自动补充）
-- 明确本章要掌握的概念、输入输出与最小可运行路径。
-- 能解释关键术语并完成一个最小可复现示例。

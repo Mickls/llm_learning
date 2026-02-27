@@ -83,10 +83,45 @@ ls -la docs data
 
 ## 7. 实操：写一份可执行问题定义文档
 
-创建文件：
+创建文件（使用 here-doc，避免空文件）：
 
 ```bash
-cat > docs/problem_definition.md
+cat > docs/problem_definition.md <<'MD'
+# Problem Definition
+
+## 业务目标
+一句话描述要解决的问题。
+
+## 任务类型
+分类 / 回归 / 排序 / 异常检测
+
+## 输入（Features）
+列出可用字段。
+
+## 输出（Label）
+明确预测目标字段。
+
+## 样本粒度
+一条样本代表什么。
+
+## 数据来源
+数据来自哪里，多久更新一次。
+
+## 训练/验证/测试切分策略
+随机切分 or 时间切分。
+
+## 指标
+主指标 + 辅助指标。
+
+## 约束
+时延、成本、解释性、合规。
+
+## Baseline
+第一版模型与特征方案。
+
+## 风险
+标签噪声、数据泄漏、类不平衡等。
+MD
 ```
 
 粘贴模板：
@@ -132,6 +167,7 @@ cat > docs/problem_definition.md
 
 ```bash
 ls -la docs/problem_definition.md
+test -s docs/problem_definition.md && echo "problem_definition.md non-empty"
 ```
 
 ## 8. 如何判断你写得对不对

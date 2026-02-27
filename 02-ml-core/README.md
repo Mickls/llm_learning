@@ -25,7 +25,8 @@
 3. 做评估与误差分析：输出 `evaluation_report.md` 与 `confusion_matrix.png`
 4. 做回归 baseline：至少 2 个回归模型，输出 `results/regression_compare.md`
 5. 做一轮 PyTorch 训练循环：产出 `checkpoints/best.pt` 与 `outputs/loss_curve.png`
-6. 用 `experiment-tracker.md` 记录至少 3 轮迭代并给出下一步计划
+6. 完成特征实验主链路：必须生成 `results/exp_001.json`、`results/exp_002.json`、`results/exp_003.json`、`results/compare_table.md`
+7. 用 `experiment-tracker.md` 记录至少 3 轮迭代并给出下一步计划
 
 建议阶段交付物（用于自测是否真的完成）：
 
@@ -33,7 +34,19 @@
 - `results/model_compare.md`（分类任务）
 - `evaluation_report.md` + `confusion_matrix.png`
 - `results/regression_compare.md`（回归任务）
+- `results/exp_001.json`
+- `results/exp_002.json`
+- `results/exp_003.json`
+- `results/compare_table.md`
 - `experiment-tracker.md`
+
+## 依赖安装失败处理（硬规则）
+
+- 本阶段不使用离线 fallback 教学分支，不做“失败后继续”伪修复。
+- 任一核心依赖安装失败（如 `scikit-learn` / `torch`）时，必须：
+1. 立即停止主链路执行。
+2. 向 Leader/用户上报失败命令、错误日志与影响范围。
+3. 在 `03_tester_report.md` 记录 `failed -> fix` 与阻塞影响。
 
 ## 阶段验收
 
@@ -64,6 +77,9 @@
 - `experiment-tracker.md` 至少 3 条实验记录
 - 每条记录包含“改动点、指标变化、训练耗时、下一步”
 
+6. 特征实验证据一致性（硬要求）
+- `exp_001/002/003` 与 `compare_table` 必须都在主链路完成，缺任一项则判不通过
+
 ## 推荐提交粒度（6 次提交模板）
 
 可直接复用以下提交序列，保证历史可追溯：
@@ -83,21 +99,36 @@
 - `04_pytorch_training_loop.md`
 - `05_feature_engineering_and_baseline.md`
 
-## 作业提交物最低要求（自动补充）
 
-- 每个作业必须包含：输入、输出、关键步骤、验收标准、失败样例说明。
-- 每个报告型文件必须包含：结论、证据、问题、改进计划。
-- 禁止仅改参数的“伪完成”，必须体现结构性迁移或实现差异。
+## Tester 证据模板（必填，禁止空报告）
 
-## 阶段综合作业（自动补充）
+```md
+# Tester Report (stage02)
 
-- 覆盖当前阶段核心能力，并复用前置阶段已学技能。
-- 输出完整证据链：命令、结果、失败修复、复盘结论。
-- 通过条件：可复现、可解释、可审查。
+## Environment
+- cwd:
+- timestamp:
+- python -V:
 
-## 可量化验收（自动补充）
+## Command Evidence
+- command:
+  - exit_code:
+  - key_output:
+  - artifact_check:
 
-- 文档可执行性完成率 >= 90%
-- 关键阻塞数量 = 0
-- 作业清晰度 >= 8/10
-- 目标对齐度 >= 85/100
+## Failed -> Fix
+- failed_command:
+  - reason:
+  - fix_action:
+  - rerun_exit_code:
+
+## Mandatory Artifacts
+- results/exp_001.json:
+- results/exp_002.json:
+- results/exp_003.json:
+- results/compare_table.md:
+
+## Final Verdict
+- pass_or_fail:
+- blockers:
+```

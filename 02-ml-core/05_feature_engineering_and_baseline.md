@@ -33,9 +33,18 @@ mkdir -p configs results
 - `json`：把每轮实验结果结构化保存，便于比对
 - `argparse`：支持用配置文件切换实验，避免手改代码
 
+依赖安装：
+
+```bash
+pip install scikit-learn
+```
+
+若安装失败：这是阻塞项，不允许跳过 `exp_003` 或 `compare_table`。请立即停止并向 Leader/用户上报失败命令和报错信息。
+
 创建 `run_experiment.py`：
 
-```python
+```bash
+cat > run_experiment.py <<'PY'
 import argparse
 import json
 import os
@@ -128,7 +137,9 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+PY
 ```
+
 
 关键调用说明：
 
@@ -142,26 +153,32 @@ if __name__ == "__main__":
 
 `configs/exp_001.yaml`
 
-```yaml
+```bash
+cat > configs/exp_001.yaml <<'EOF_CFG'
 model: logistic
 use_scaler: true
 max_iter: 2000
+EOF_CFG
 ```
 
 `configs/exp_002.yaml`
 
-```yaml
+```bash
+cat > configs/exp_002.yaml <<'EOF_CFG'
 model: random_forest
 n_estimators: 200
 max_depth: none
+EOF_CFG
 ```
 
 `configs/exp_003.yaml`
 
-```yaml
+```bash
+cat > configs/exp_003.yaml <<'EOF_CFG'
 model: random_forest
 n_estimators: 500
 max_depth: 8
+EOF_CFG
 ```
 
 运行命令：
@@ -198,7 +215,7 @@ with open('results/compare_table.md', 'w', encoding='utf-8') as f:
     f.write('| config | model | f1 | train_sec |\\n')
     f.write('|---|---|---:|---:|\\n')
     for r in rows:
-        f.write(f\"| {r['config']} | {r['model']} | {r['f1']:.4f} | {r['train_sec']:.4f} |\\n\")
+        f.write(f"| {r['config']} | {r['model']} | {r['f1']:.4f} | {r['train_sec']:.4f} |\n")
 print('wrote results/compare_table.md')
 PY
 ```
@@ -235,7 +252,4 @@ ls -la results/
 
 - 每轮改动与收益可追溯
 - 结论有数据支撑
-
-## 学习目标（自动补充）
-- 明确本章要掌握的概念、输入输出与最小可运行路径。
-- 能解释关键术语并完成一个最小可复现示例。
+- `results/exp_001.json`、`results/exp_002.json`、`results/exp_003.json`、`results/compare_table.md` 全部存在

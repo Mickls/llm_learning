@@ -22,7 +22,9 @@ python3 -V
 推荐步骤：
 
 ```bash
-<python绝对路径> -m venv .venv
+python3 -m venv .venv
+# 若你要固定解释器，可替换为本机真实绝对路径，例如：
+# /usr/bin/python3 -m venv .venv
 source .venv/bin/activate
 which python
 python -V
@@ -44,6 +46,8 @@ pip install torch torchvision matplotlib
 命令作用：安装本节实验依赖。
 
 预期结果：安装完成且无报错。
+
+若安装失败：这是阻塞项，不允许伪造训练通过。请立即停止并向 Leader/用户上报失败命令和报错信息。
 
 自检命令：
 
@@ -89,7 +93,8 @@ mkdir -p checkpoints outputs
 
 创建文件：`train_mnist.py`
 
-```python
+```bash
+cat > train_mnist.py <<'PY'
 import argparse
 import os
 import random
@@ -217,7 +222,9 @@ if __name__ == "__main__":
     parser.add_argument("--lr", type=float, default=1e-3)
     args = parser.parse_args()
     train(args)
+PY
 ```
+
 
 关键调用说明：
 
@@ -260,7 +267,8 @@ ls -la checkpoints/best.pt outputs/loss_curve.png
 
 创建 `load_ckpt_demo.py`：
 
-```python
+```bash
+cat > load_ckpt_demo.py <<'PY'
 import torch
 from train_mnist import MLP
 
@@ -269,7 +277,9 @@ model = MLP()
 model.load_state_dict(ckpt["model_state_dict"])
 print("loaded_epoch:", ckpt["epoch"])
 print("best_acc:", ckpt["best_acc"])
+PY
 ```
+
 
 运行：
 
@@ -291,7 +301,7 @@ python load_ckpt_demo.py
     1. `deactivate`（若当前在 venv）
     2. `rm -rf .venv`
     3. `which -a python python3` 确认可用解释器
-    4. 用指定解释器重建：`<python绝对路径> -m venv .venv`
+    4. 用已确认存在的解释器重建：`python3 -m venv .venv`
     5. `source .venv/bin/activate`
     6. `python -V && which python`
     7. 重新安装依赖并验证：`pip install torch torchvision matplotlib`、`python -c "import torch; print(torch.__version__)"`
@@ -319,7 +329,3 @@ python load_ckpt_demo.py
 - 能独立跑通脚本并生成 checkpoint/曲线
 - 能加载 checkpoint 并读取 best_acc
 - 能解释训练循环 5 步每一步作用
-
-## 学习目标（自动补充）
-- 明确本章要掌握的概念、输入输出与最小可运行路径。
-- 能解释关键术语并完成一个最小可复现示例。
