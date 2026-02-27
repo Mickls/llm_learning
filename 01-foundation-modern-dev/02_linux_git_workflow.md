@@ -1,4 +1,3 @@
-# Linux 与 Git 工作流
 
 ## 1. 学习目标
 
@@ -148,14 +147,7 @@ top
 - `<命令1> | <命令2>`
 
 ```bash
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
+printf 'print("stage01 demo")\n' > src/main.py
 python src/main.py > output.txt
 cat output.txt | rg "word_count"
 ```
@@ -432,3 +424,4 @@ git commit -m "fix: resolve conflict in demo.txt"
 - 你能解释工作区、暂存区、本地仓库区别
 - 你能独立完成一次分支开发 + 合并
 - 你能处理基础冲突，不依赖 GUI 工具
+# Linux 与 Git 工作流

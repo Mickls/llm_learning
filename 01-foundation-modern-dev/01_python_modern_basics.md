@@ -1,4 +1,3 @@
-# Python 现代开发基础
 
 ## 1. 学习目标
 
@@ -201,14 +200,7 @@ if __name__ == "__main__":
 运行：
 
 ```bash
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
-printf 'print("stage01 demo")
-' > src/main.py
+printf 'print("stage01 demo")\n' > src/main.py
 python src/main.py
 ```
 
@@ -389,3 +381,4 @@ __pycache__/
 - `python src/main.py` 可运行
 - `python -m pytest -q` 全通过
 - 代码出现非法输入时会给出明确异常
+# Python 现代开发基础
