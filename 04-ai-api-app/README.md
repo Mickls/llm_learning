@@ -110,3 +110,10 @@
 - 关键阻塞数量 = 0
 - 作业清晰度 >= 8/10
 - 目标对齐度 >= 85/100
+
+## 运行说明与常见错误（自动补充）
+
+- 若命令中包含多行 `printf` 片段，请改为单行写法再执行。
+- 若 `python -m pytest -q` 提示 `no tests ran`，先确认 `tests/` 目录与测试文件已创建。
+- 若出现 `FileNotFoundError`（如 `tests/test_text_stats.py`），先补齐缺失文件后再执行编译/测试命令。
+- 推荐执行顺序：先创建目录/脚本，再运行校验命令（`py_compile` / `pytest`）。
