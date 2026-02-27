@@ -62,9 +62,7 @@
 满足以下条件可判定“阶段 1 通过”：
 
 1. 环境与工程
-printf 'def test_smoke():
-    assert True
-' > tests/test_text_stats.py
+printf 'def test_smoke():\n    assert True\n' > tests/test_text_stats.py
 - `python -m pytest -q` 通过（至少 4 个测试）
 - `ruff check .` 通过（若离线未安装，需在报告中注明阻塞）
 

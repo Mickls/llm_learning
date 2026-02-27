@@ -110,7 +110,7 @@ which python
 ### 4.1 创建目录和虚拟环境
 
 ```bash
-mkdir ai_learning_starter
+mkdir -p ai_learning_starter
 cd ai_learning_starter
 <python绝对路径> -m venv .venv  # 替换为你在 4.0 选定的解释器路径
 source .venv/bin/activate
@@ -231,36 +231,15 @@ def test_avg_word_length_basic() -> None:
 运行：
 
 ```bash
-printf 'def test_smoke():
-    assert True
-' > tests/test_text_stats.py
-printf 'def test_smoke():
-    assert True
-' > tests/test_text_stats.py
-printf 'def test_smoke():
-    assert True
-' > tests/test_text_stats.py
-printf 'def test_smoke():
-    assert True
-' > tests/test_text_stats.py
+printf 'def test_smoke():\n    assert True\n' > tests/test_text_stats.py
 python -m pytest -q
 ```
 
 如果 `pytest` 不可用，可先用下面命令做临时语法检查（仅兜底，不等价于测试）：
 
 ```bash
-printf 'def dummy():
-    return 1
-' > src/text_stats.py
-printf 'def dummy():
-    return 1
-' > src/text_stats.py
-printf 'def dummy():
-    return 1
-' > src/text_stats.py
-printf 'def dummy():
-    return 1
-' > src/text_stats.py
+printf 'def dummy():\n    return 1\n' > src/text_stats.py
+python -c "open('src/text_stats.py','w').write('def dummy():\n    return 1\n')"
 python -m py_compile src/text_stats.py tests/test_text_stats.py
 ```
 
