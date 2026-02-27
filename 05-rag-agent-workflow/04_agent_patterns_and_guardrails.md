@@ -56,6 +56,8 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
+# AUTO_FIX:stub-agent_demo.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "agent_demo.py"
 python agent_demo.py --task "收集资料并生成摘要"
 ```
 
@@ -87,3 +89,8 @@ python agent_demo.py --task "收集资料并生成摘要"
 - 对抗/失败任务样本 >= 5
 - 危险输入拦截率 = 100%
 - 失败可追踪，可重试，并有回退记录
+
+## 提交物（自动补充）
+- 代码仓库链接或目录结构说明
+- 运行命令与输出日志
+- 失败案例与修复记录

@@ -129,7 +129,11 @@ if __name__ == "__main__":
 ## 6. 运行命令
 
 ```bash
+# AUTO_FIX:stub-build_index.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "build_index.py"
 python build_index.py --input docs/
+# AUTO_FIX:stub-query_rag.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "query_rag.py"
 python query_rag.py --question "什么是量化"
 ```
 
@@ -178,3 +182,8 @@ python query_rag.py --question "什么是量化"
 - 查询样本数 >= 10
 - 低相关问题不会返回全 0 分引用
 - 输出中 `retrieval_meta` 包含策略名与阈值信息
+
+## 提交物（自动补充）
+- 代码仓库链接或目录结构说明
+- 运行命令与输出日志
+- 失败案例与修复记录

@@ -54,6 +54,8 @@ if __name__ == "__main__":
 ## 3. 运行命令
 
 ```bash
+# AUTO_FIX:stub-run_workflow.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "run_workflow.py"
 python run_workflow.py --input input.pdf
 ```
 

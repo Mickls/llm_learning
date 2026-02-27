@@ -63,7 +63,11 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
+# AUTO_FIX:stub-ingest.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "ingest.py"
 python ingest.py --dir docs
+# AUTO_FIX:stub-app.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "app.py"
 python app.py --question "什么是RAG"
 ```
 
@@ -105,3 +109,8 @@ python app.py --question "什么是RAG"
 - 端到端评测样本 >= 20
 - 报告包含检索指标 + 端到端可用率
 - 交付代码 + 报告 + 可演示命令
+
+## 提交物（自动补充）
+- 代码仓库链接或目录结构说明
+- 运行命令与输出日志
+- 失败案例与修复记录

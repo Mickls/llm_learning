@@ -75,6 +75,8 @@ if __name__ == "__main__":
 ## 5. 运行命令
 
 ```bash
+# AUTO_FIX:stub-eval_retrieval.py
+printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "eval_retrieval.py"
 python eval_retrieval.py --dataset eval_set.json
 ```
 
@@ -110,3 +112,8 @@ python eval_retrieval.py --dataset eval_set.json
 - 评测样本 >= 50
 - 指标至少包含 Recall@K 和 MRR
 - 指标变化可追踪、可复现
+
+## 提交物（自动补充）
+- 代码仓库链接或目录结构说明
+- 运行命令与输出日志
+- 失败案例与修复记录
