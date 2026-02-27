@@ -11,8 +11,6 @@
 ## 3. 实操命令
 
 ```bash
-# AUTO_FIX:stub-plan_and_control_demo.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "plan_and_control_demo.py"
 python plan_and_control_demo.py --cmd "把红色杯子放到左侧"
 ```
 

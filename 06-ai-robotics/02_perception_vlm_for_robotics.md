@@ -11,8 +11,6 @@
 ## 3. 实操命令
 
 ```bash
-# AUTO_FIX:stub-perception_demo.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "perception_demo.py"
 python perception_demo.py --source camera
 ```
 

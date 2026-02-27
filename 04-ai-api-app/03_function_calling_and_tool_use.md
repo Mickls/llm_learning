@@ -65,8 +65,6 @@ if __name__ == "__main__":
 
 ```bash
 python tool_calling_demo.py --question "上海天气"
-# AUTO_FIX:stub-tool_calling_demo.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "tool_calling_demo.py"
 python tool_calling_demo.py --question "13+29等于多少"
 python tool_calling_demo.py --question "RAG 最新实践"
 ```

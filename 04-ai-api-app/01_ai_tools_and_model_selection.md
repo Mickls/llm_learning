@@ -69,8 +69,6 @@ print("saved model_selection_table.md")
 ## 5. 运行命令
 
 ```bash
-# AUTO_FIX:stub-benchmark_models.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "benchmark_models.py"
 python benchmark_models.py
 ```
 

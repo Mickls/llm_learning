@@ -56,8 +56,6 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
-# AUTO_FIX:stub-agent_demo.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "agent_demo.py"
 python agent_demo.py --task "收集资料并生成摘要"
 ```
 

@@ -7,11 +7,7 @@
 ## 2. 运行步骤
 
 ```bash
-# AUTO_FIX:stub-launch_sim.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "launch_sim.py"
 python launch_sim.py
-# AUTO_FIX:stub-run_robot_assistant.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "run_robot_assistant.py"
 python run_robot_assistant.py
 ```
 

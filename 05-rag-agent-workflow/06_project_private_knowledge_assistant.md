@@ -63,11 +63,7 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
-# AUTO_FIX:stub-ingest.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "ingest.py"
 python ingest.py --dir docs
-# AUTO_FIX:stub-app.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "app.py"
 python app.py --question "什么是RAG"
 ```
 

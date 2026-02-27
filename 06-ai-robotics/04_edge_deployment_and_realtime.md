@@ -13,8 +13,6 @@
 ## 3. 实操命令
 
 ```bash
-# AUTO_FIX:stub-latency_benchmark.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "latency_benchmark.py"
 python latency_benchmark.py
 ```
 

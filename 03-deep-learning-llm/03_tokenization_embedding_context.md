@@ -54,7 +54,6 @@ if __name__ == "__main__":
 ## 4. 运行命令
 
 ```bash
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "count_tokens.py"
 python count_tokens.py --text "请解释RAG"
 ```
 
@@ -80,7 +79,6 @@ python count_tokens.py --text "请解释RAG"
 建议命令格式：
 
 ```bash
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "token_batch_cli.py"
 python token_batch_cli.py --input prompts.txt --output token_batch_report.md
 ```
 

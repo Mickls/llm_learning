@@ -129,11 +129,7 @@ if __name__ == "__main__":
 ## 6. 运行命令
 
 ```bash
-# AUTO_FIX:stub-build_index.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "build_index.py"
 python build_index.py --input docs/
-# AUTO_FIX:stub-query_rag.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "query_rag.py"
 python query_rag.py --question "什么是量化"
 ```
 

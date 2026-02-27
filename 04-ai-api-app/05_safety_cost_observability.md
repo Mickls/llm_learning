@@ -60,8 +60,6 @@ if __name__ == "__main__":
 ## 5. 运行命令
 
 ```bash
-# AUTO_FIX:stub-cost_report.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "cost_report.py"
 python cost_report.py --log app.log
 ```
 
@@ -90,8 +88,6 @@ python cost_report.py --log app.log
 建议命令：
 
 ```bash
-# AUTO_FIX:stub-cost_report_transfer.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "cost_report_transfer.py"
 python cost_report_transfer.py --log app.log --budget 0.5
 ```
 

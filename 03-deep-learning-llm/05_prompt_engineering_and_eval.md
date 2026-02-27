@@ -97,7 +97,6 @@ if __name__ == "__main__":
 ## 5. 运行命令
 
 ```bash
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "eval_prompts.py"
 python eval_prompts.py --dataset eval_set.json
 ```
 

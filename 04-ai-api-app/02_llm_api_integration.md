@@ -75,8 +75,6 @@ if __name__ == "__main__":
 ## 5. 运行命令
 
 ```bash
-# AUTO_FIX:stub-api_client_demo.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "api_client_demo.py"
 python api_client_demo.py --mode stream --prompt "hello from student"
 ```
 
@@ -102,8 +100,6 @@ python api_client_demo.py --mode stream --prompt "hello from student"
 建议最小命令：
 
 ```bash
-# AUTO_FIX:stub-api_client_transfer.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "api_client_transfer.py"
 python api_client_transfer.py --runs 50 --max-retry 4 --timeout-ms 800
 ```
 

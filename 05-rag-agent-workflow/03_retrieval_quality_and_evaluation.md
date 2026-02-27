@@ -75,8 +75,6 @@ if __name__ == "__main__":
 ## 5. 运行命令
 
 ```bash
-# AUTO_FIX:stub-eval_retrieval.py
-printf 'import sys\nprint("auto stub", sys.argv[1:])\n' > "eval_retrieval.py"
 python eval_retrieval.py --dataset eval_set.json
 ```
 
