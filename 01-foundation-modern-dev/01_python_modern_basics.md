@@ -1,3 +1,4 @@
+# Python 现代开发基础
 
 ## 1. 学习目标
 
@@ -38,7 +39,7 @@ ai_learning_starter/
 
 ### 3.1 定义
 
-虚拟环境是“项目级的独立 Python 运行空间”，每个项目有自己的一套包，不影响系统全局或其它项目。
+虚拟环境是"项目级的独立 Python 运行空间"，每个项目有自己的一套包，不影响系统全局或其它项目。
 
 ### 3.2 不用会有什么后果
 
@@ -49,19 +50,19 @@ ai_learning_starter/
 ### 3.3 `venv`、`uv`、`poetry` 区别
 
 - `venv`
-  用途：创建隔离环境
-  优点：官方内置、稳定、门槛低
-  缺点：只管环境，不管高级依赖解析
+  - 用途：创建隔离环境
+  - 优点：官方内置、稳定、门槛低
+  - 缺点：只管环境，不管高级依赖解析
 
 - `uv`
-  用途：更快的环境和依赖管理
-  优点：速度快、体验现代
-  缺点：需要额外安装，团队未统一时可能有认知成本
+  - 用途：更快的环境和依赖管理
+  - 优点：速度快、体验现代
+  - 缺点：需要额外安装，团队未统一时可能有认知成本
 
 - `poetry`
-  用途：项目依赖与发布管理
-  优点：项目元数据和依赖管理较完整
-  缺点：初学者上手成本稍高
+  - 用途：项目依赖与发布管理
+  - 优点：项目元数据和依赖管理较完整
+  - 缺点：初学者上手成本稍高
 
 对初学者建议：
 
@@ -145,7 +146,7 @@ pip freeze > requirements.txt
 - 如果你所在环境不能联网，`pip install ...` 会失败
 - 先执行 `python -m pytest --version` 和 `ruff --version` 检查是否已预装
 - 若未预装，请先切到可联网环境或使用本地镜像/离线 wheel 包安装
-- 没有 `pytest/ruff` 时，本节的“测试通过/ruff 检查”作业无法完成
+- 没有 `pytest/ruff` 时，本节的"测试通过/ruff 检查"作业无法完成
 
 ### 4.3 写代码
 
@@ -302,31 +303,17 @@ if __name__ == "__main__":
 
 ## 7. 常见错误与排查
 
-- `command not found: python`
-  处理：使用 `python3`，或检查 PATH
-
-- 测试导入失败 `ModuleNotFoundError: src`
-  处理：确认存在 `src/__init__.py`，并在项目根目录执行 `python -m pytest -q`
-
-- 直接执行 `pytest -q` 与虚拟环境不一致
-  处理：优先使用 `python -m pytest -q`，确保使用当前虚拟环境解释器
-
-- 系统 `python3` 与虚拟环境版本不一致（常见于多版本共存）
-  处理步骤：
-  1. `deactivate`（若当前已在某个 venv 内）
-  2. `which -a python python3` 查可用解释器路径
-  3. 删除旧环境：`rm -rf .venv`
-  4. 用指定解释器重建：`<你的python绝对路径> -m venv .venv`
-  5. `source .venv/bin/activate && python -V && which python`
-  6. 重新安装依赖：`pip install -r requirements.txt`
-
-- 安装慢或失败
-  处理：先升级 pip；必要时切换网络环境
-  离线场景：使用本地镜像源或离线 wheel 包
+| 错误现象 | 处理方法 |
+|---------|---------|
+| `command not found: python` | 使用 `python3`，或检查 PATH |
+| 测试导入失败 `ModuleNotFoundError: src` | 确认存在 `src/__init__.py`，并在项目根目录执行 `python -m pytest -q` |
+| 直接执行 `pytest -q` 与虚拟环境不一致 | 优先使用 `python -m pytest -q`，确保使用当前虚拟环境解释器 |
+| 系统 `python3` 与虚拟环境版本不一致 | 1. `deactivate`（若当前已在某个 venv 内）<br>2. `which -a python python3` 查可用解释器路径<br>3. 删除旧环境：`rm -rf .venv`<br>4. 用指定解释器重建：`<你的python绝对路径> -m venv .venv`<br>5. `source .venv/bin/activate && python -V && which python`<br>6. 重新安装依赖：`pip install -r requirements.txt` |
+| 安装慢或失败 | 先升级 pip；必要时切换网络环境。离线场景：使用本地镜像源或离线 wheel 包 |
 
 ## 8. `.gitignore` 是什么，为什么要有
 
-`.gitignore` 是 Git 的“忽略清单”，写在里面的文件/目录默认不会被 `git add .` 加入版本控制。
+`.gitignore` 是 Git 的"忽略清单"，写在里面的文件/目录默认不会被 `git add .` 加入版本控制。
 
 为什么这很重要：
 
@@ -336,7 +323,7 @@ if __name__ == "__main__":
 
 如果你想先看 Git 基础概念和 `git add` 行为，请先阅读：
 
-- [02_linux_git_workflow.md](/Users/jiangcheng/code/owner/llm_learning/01-foundation-modern-dev/02_linux_git_workflow.md)
+- [02_linux_git_workflow.md](./02_linux_git_workflow.md)
 
 建议加入以下规则：
 
@@ -350,15 +337,42 @@ __pycache__/
 
 ## 9. 作业
 
-1. 新增函数：统计“最长单词”
-2. 给新增函数写 2 个测试（正常输入 + 边界输入）
-3. README 写明：环境创建、安装依赖、运行程序、运行测试
-4. 用 `ruff check .` 修复风格问题
+| 编号 | 作业内容 | 验收标准 | 关联知识点 |
+|------|---------|---------|-----------|
+| 1 | 新增函数：统计"最长单词" | 函数能正确返回最长单词及其长度 | 函数定义、字符串处理 |
+| 2 | 给新增函数写 2 个测试（正常输入 + 边界输入） | 测试覆盖正常和边界情况 | pytest 使用、测试设计 |
+| 3 | README 写明：环境创建、安装依赖、运行程序、运行测试 | 新手能在 10 分钟内按文档跑通 | 文档编写、可复现性 |
+| 4 | 用 `ruff check .` 修复风格问题 | 无风格警告输出 | 代码规范、静态检查 |
 
 ## 10. 验收标准
 
 - 在新机器上按 README 可 10 分钟内跑通
 - `python -m src.main` 可运行
-- `python -m pytest -q` 全通过
+- `python -m pytest -q` 全通过（至少 4 个测试）
 - 代码出现非法输入时会给出明确异常
-# Python 现代开发基础
+
+## 11. 自检命令
+
+完成本节后，运行以下命令确认达成：
+
+```bash
+# 检查环境
+which python
+python -V
+
+# 运行主程序
+python -m src.main
+
+# 运行测试
+python -m pytest -q
+
+# 代码风格检查
+ruff check .
+```
+
+预期结果：
+
+- `which python` 指向 `.venv/bin/python`
+- 主程序输出正常
+- 测试全部通过
+- ruff 无警告
