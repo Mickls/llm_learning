@@ -2,29 +2,67 @@
 
 ## 1. 学习目标
 
-- 理解前向传播与反向传播
-- 能训练最小 MLP 并观察收敛
-- 能对比 ReLU 与 Tanh 的训练差异
+完成本节后，你应该能：
+
+1. 理解前向传播与反向传播
+2. 能训练最小 MLP 并观察收敛
+3. 能对比不同激活函数的训练差异
+4. 能实现早停机制防止过拟合
 
 ## 2. 学习前准备
+
+### 2.1 安装依赖
 
 ```bash
 pip install torch torchvision matplotlib
 ```
 
-检查：
+### 2.2 依赖说明
+
+| 包名 | 用途 |
+|------|------|
+| `torch` | 定义网络结构、损失函数、反向传播与参数更新 |
+| `torchvision` | 提供 MNIST 数据集与图像张量转换 |
+| `matplotlib` | 可视化 loss 曲线，判断收敛 |
+
+### 2.3 验证安装
 
 ```bash
-python -c "import torch; print(torch.__version__)"
+python -c "import torch; print('torch:', torch.__version__)"
+python -c "import torchvision; print('torchvision:', torchvision.__version__)"
 ```
 
-依赖说明：
+预期结果：输出版本号，无报错。
 
-- `torch`：定义网络结构、损失函数、反向传播与参数更新
-- `torchvision`：提供 MNIST 数据集与图像张量转换
-- `matplotlib`：把 loss 曲线可视化，便于判断收敛
+## 3. 核心概念：神经网络训练闭环
 
-## 3. 创建可运行脚本
+### 3.1 训练流程
+
+```
+输入数据 -> 前向传播 -> 计算损失 -> 反向传播 -> 参数更新 -> 重复
+```
+
+### 3.2 关键组件
+
+| 组件 | 作用 |
+|------|------|
+| 前向传播 | 数据通过网络，产生预测值 |
+| 损失函数 | 衡量预测值与真实值的差距 |
+| 反向传播 | 计算损失对参数的梯度 |
+| 优化器 | 根据梯度更新参数 |
+
+### 3.3 激活函数对比
+
+| 激活函数 | 特点 | 适用场景 |
+|---------|------|---------|
+| ReLU | 计算快，缓解梯度消失 | 深层网络默认选择 |
+| Tanh | 输出范围 [-1, 1]，有中心化效果 | 隐藏层或输出需要正负值 |
+| GELU | 平滑版 ReLU，Transformer 常用 | 现代架构 |
+| LeakyReLU | 负区间有小梯度，避免"死神经元" | ReLU 效果不佳时尝试 |
+
+## 4. 实操：训练 MLP 分类 MNIST
+
+### 4.1 创建脚本
 
 创建 `train_mlp.py`：
 
@@ -84,6 +122,8 @@ def main() -> None:
 
     set_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Using device: {device}")
+
     tfm = transforms.ToTensor()
     train_ds = datasets.MNIST(root="./data", train=True, download=True, transform=tfm)
     valid_ds = datasets.MNIST(root="./data", train=False, download=True, transform=tfm)
@@ -109,7 +149,7 @@ def main() -> None:
         avg = ep_loss / len(train_loader)
         acc = eval_acc(model, valid_loader, device)
         losses.append(avg)
-        print(f"epoch={ep} train_loss={avg:.4f} valid_acc={acc:.4f}")
+        print(f"epoch={ep:2d} train_loss={avg:.4f} valid_acc={acc:.4f}")
 
     os.makedirs("outputs", exist_ok=True)
     plt.figure(figsize=(6, 4))
@@ -119,22 +159,25 @@ def main() -> None:
     plt.ylabel("Loss")
     plt.tight_layout()
     plt.savefig("outputs/loss_curve.png", dpi=150)
+    print("saved outputs/loss_curve.png")
 
 
 if __name__ == "__main__":
     main()
 ```
 
-关键调用说明：
+### 4.2 关键代码说明
 
-- `datasets.MNIST(..., download=True)`：自动准备训练/验证数据
-- `DataLoader(..., shuffle=True)`：按批次提供样本并打乱顺序，减少训练偏置
-- `nn.CrossEntropyLoss()`：多分类任务标准损失
-- `torch.optim.Adam(...)`：基于梯度更新参数
-- `loss.backward()`：计算梯度
-- `opt.step()`：应用参数更新
+| 代码片段 | 作用 |
+|---------|------|
+| `datasets.MNIST(..., download=True)` | 自动下载 MNIST 数据集 |
+| `DataLoader(..., shuffle=True)` | 按批次提供样本并打乱顺序 |
+| `nn.CrossEntropyLoss()` | 多分类任务标准损失函数 |
+| `torch.optim.Adam(...)` | Adam 优化器，自适应学习率 |
+| `loss.backward()` | 反向传播，计算梯度 |
+| `opt.step()` | 根据梯度更新参数 |
 
-## 4. 运行命令
+### 4.3 运行脚本
 
 ```bash
 python train_mlp.py --epochs 10 --lr 0.001 --activation relu
@@ -145,48 +188,138 @@ python train_mlp.py --epochs 10 --lr 0.001 --activation relu
 - 每轮输出 `train_loss` 和 `valid_acc`
 - 生成 `outputs/loss_curve.png`
 
-结果解读：
+### 4.4 结果解读
 
-- `train_loss` 持续下降：模型在学习
-- `valid_acc` 提升后趋稳：进入收敛阶段
-- ReLU 与 Tanh 差异：通常 ReLU 收敛更快
+| 现象 | 说明 |
+|------|------|
+| `train_loss` 持续下降 | 模型在学习 |
+| `valid_acc` 提升后趋稳 | 进入收敛阶段 |
+| ReLU 通常比 Tanh 收敛更快 | ReLU 梯度更稳定 |
 
-自检：
+### 4.5 对比不同激活函数
 
 ```bash
-mkdir -p "outputs" && touch "outputs/loss_curve.png"
+# 运行 ReLU 版本
+python train_mlp.py --epochs 10 --activation relu
+
+# 运行 Tanh 版本
+python train_mlp.py --epochs 10 --activation tanh
+```
+
+对比两次运行的 `valid_acc` 和 loss 曲线，观察收敛速度差异。
+
+## 5. 自检
+
+```bash
+# 检查输出文件
+mkdir -p outputs
 ls -la outputs/loss_curve.png
 ```
 
-## 5. 作业（迁移实现，不能直接复用教学脚本）
+预期结果：`loss_curve.png` 文件存在且有内容。
 
-你需要新建 `train_mlp_transfer.py`，满足以下最小迁移约束：
+## 6. 常见错误与排查
 
-1. 激活函数不能只用 `relu/tanh` 二选一，必须新增一种未在教学脚本中直接给出的方案（例如 `gelu` 或 `leaky_relu`）
-2. 优化器不能沿用 Adam，必须改为另一种（如 `SGD+momentum` 或 `AdamW`）
-3. 必须实现早停（early stopping），根据验证集指标停止训练
-4. 输出文件名不能与教学脚本相同：保存为 `outputs/loss_curve_transfer.png`
+| 错误现象 | 处理方法 |
+|---------|---------|
+| `RuntimeError: CUDA out of memory` | 减小 batch_size 或使用 CPU |
+| 下载 MNIST 失败 | 检查网络，或手动下载数据集 |
+| loss 不下降 | 检查学习率是否过小或过大 |
+| accuracy 很低 | 检查数据预处理和模型结构 |
 
-必交文件：
+## 7. 作业（迁移实现）
 
-- `train_mlp_transfer.py`
-- `mlp_transfer_report.md`（记录最终指标、早停触发轮次、与教学脚本差异）
-- `implementation_notes.md`（说明结构差异与至少 1 次失败调试）
+### 7.1 任务要求
 
-反复制条款：
+创建 `train_mlp_transfer.py`，满足以下迁移约束：
 
-- 仅修改参数（如 epochs/lr/activation）不算通过
-- 若核心训练流程与教学脚本逐行同构且无早停实现，判定未通过
+| 约束项 | 教学脚本 | 迁移要求 |
+|--------|---------|---------|
+| 激活函数 | ReLU/Tanh 二选一 | 必须新增一种（如 GELU、LeakyReLU） |
+| 优化器 | Adam | 必须改为另一种（如 SGD+momentum、AdamW） |
+| 训练控制 | 固定 epoch | 必须实现早停（early stopping） |
+| 输出文件 | `loss_curve.png` | 保存为 `loss_curve_transfer.png` |
 
-早停触发展示建议（避免“实现了但没触发”）：
+### 7.2 早停机制说明
 
-- 可把 `--epochs` 提高到 30~50，并把 early stopping 的 `patience` 设为 2~3
-- 在 `mlp_transfer_report.md` 中记录：
-  - 触发停止的 epoch
-  - 若未触发，说明原因与下一次调整计划
+早停（Early Stopping）是一种防止过拟合的技术：
 
-## 6. 验收标准
+```
+如果验证集指标连续 N 个 epoch 没有提升，则停止训练
+```
 
-- 能解释前向与反向传播作用
-- 能基于日志判断是否收敛
-- 能说明“为什么你的迁移实现不是教学脚本改参数版”
+实现要点：
+
+1. 记录历史最佳验证指标
+2. 统计连续未提升的 epoch 数
+3. 当连续未提升次数超过 `patience` 时停止
+
+### 7.3 必交文件
+
+| 文件名 | 说明 |
+|--------|------|
+| `train_mlp_transfer.py` | 迁移实现的训练脚本 |
+| `outputs/loss_curve_transfer.png` | 损失曲线图 |
+| `mlp_transfer_report.md` | 训练报告（最终指标、早停触发轮次） |
+| `implementation_notes.md` | 实现说明（结构差异、调试记录） |
+
+### 7.4 反复制条款
+
+以下情况判定未通过：
+
+- 仅修改参数（如 epochs、lr、activation），无结构性改动
+- 核心训练流程与教学脚本逐行同构
+- 早停机制未实现或未触发（且无原因说明）
+
+### 7.5 报告模板
+
+`mlp_transfer_report.md` 建议包含：
+
+```markdown
+# MLP 迁移训练报告
+
+## 实验配置
+- 激活函数: [你的选择]
+- 优化器: [你的选择]
+- 学习率: [你的值]
+- 早停 patience: [你的值]
+
+## 训练结果
+- 最终训练损失: [值]
+- 最终验证准确率: [值]
+- 早停触发 epoch: [值或"未触发，原因为..."]
+
+## 与教学脚本差异
+[说明你的实现与教学脚本的关键差异]
+
+## 调试记录
+[记录至少 1 次失败调试]
+```
+
+## 8. 验收标准
+
+- [ ] 能解释前向传播与反向传播的作用
+- [ ] 能基于日志判断模型是否收敛
+- [ ] 能说明迁移实现与教学脚本的结构差异
+- [ ] 早停机制可正常运行并记录触发情况
+
+## 9. 自检命令
+
+完成作业后运行：
+
+```bash
+# 检查迁移脚本
+python train_mlp_transfer.py --help
+
+# 检查输出文件
+ls -la outputs/loss_curve_transfer.png
+
+# 检查报告文件
+cat mlp_transfer_report.md | head -20
+```
+
+预期结果：
+
+- 脚本能正常运行
+- 损失曲线图存在
+- 报告内容完整
