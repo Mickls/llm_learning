@@ -2,118 +2,222 @@
 
 ## 阶段目标
 
-- 会用现成 AI 工具解决学习与工作任务
-- 能通过代码接入大模型 API 开发应用
-- 理解工具调用、函数调用、基础安全与监控
-- 通过迁移实现证明“能设计并落地 AI API 工程”，而不是复制脚本
+完成本阶段后，你应该能：
 
-## 学习重点
+1. 能进行模型选型（质量/延迟/成本/隐私）
+2. 能实现可靠的 API 调用（重试、超时、流式）
+3. 能实现工具调用并设置安全边界
+4. 能构建后端服务并实现日志可观测
+5. 能进行成本归因与优化
+6. 能通过迁移实现证明自主构建能力
 
-- 模型选型方法（质量/延迟/成本/隐私）
-- API 调用可靠性（重试、超时、流式）
-- 工具调用安全边界（参数校验、白名单）
-- 后端服务化与日志可观测
-- 成本归因与优化
+## 需要掌握的内容
 
-## 阶段交付物（建议）
+| 章节 | 核心内容 | 预计时间 |
+|------|---------|---------|
+| `01_ai_tools_and_model_selection.md` | 模型选型四维决策、硬约束过滤、加权评分 | 2-3 天 |
+| `02_llm_api_integration.md` | API 调用可靠性、重试/超时/流式、真实 API 验证 | 2-3 天 |
+| `03_function_calling_and_tool_use.md` | 工具路由、参数校验、白名单防御、对抗评测 | 2-3 天 |
+| `04_ai_app_backend_design.md` | FastAPI 服务化、请求追踪、错误日志闭环 | 2-3 天 |
+| `05_safety_cost_observability.md` | 成本聚合、预算告警、自定义综合指标 | 1-2 天 |
 
-- `model_selection_table.md`
-- `api_client_transfer.py`
-- `tool_calling_transfer.py`
-- `app/main_transfer.py` + `app/services/llm_client_transfer.py`
-- `app.log` + `cost_report_transfer.py`
-- `cost_optimization_notes.md`
-- `real_api_validation_report.md`（真实 API 最小验证；若阻塞需写阻塞说明与补测计划）
-- `implementation_notes.md`（可按章节拆分命名）
+## 阶段交付物
 
-## 说明
+完成本阶段后，你需要提交以下产物：
 
-- 本阶段文档默认先用 mock 模式跑通工程流程
-- 接入真实 API 时只替换 `llm_client` 层，其他评测与日志流程不变
+| 文件名 | 说明 | 来源章节 |
+|--------|------|---------|
+| `model_selection_table.md` | 模型选型评分表 | 第 1 章 |
+| `model_selection_notes.md` | 选型决策说明 | 第 1 章 |
+| `benchmark_models_transfer.py` | 模型选型迁移脚本 | 第 1 章 |
+| `api_client_transfer.py` | API 调用迁移脚本 | 第 2 章 |
+| `api_failure_rate.md` | API 失败分布统计 | 第 2 章 |
+| `real_api_validation_report.md` | 真实 API 验证报告 | 第 2 章 |
+| `tool_calling_transfer.py` | 工具调用迁移脚本 | 第 3 章 |
+| `tool_eval_set.json` | 工具评测集 | 第 3 章 |
+| `tool_calling_eval.md` | 工具调用评测报告 | 第 3 章 |
+| `app/main_transfer.py` | 后端服务迁移版 | 第 4 章 |
+| `app/services/llm_client_transfer.py` | LLM 客户端迁移版 | 第 4 章 |
+| `backend_design_notes.md` | 后端设计说明 | 第 4 章 |
+| `app.log` | 服务运行日志 | 第 4 章 |
+| `cost_report_transfer.py` | 成本分析迁移脚本 | 第 5 章 |
+| `cost_optimization_notes.md` | 成本优化建议 | 第 5 章 |
+| `implementation_notes.md` | 实现说明文档（每章必须） | 全部章节 |
 
-## 作业标准
+## 双轨结构说明
 
-本阶段采用“双轨结构”：
+本阶段采用"双轨结构"：
 
-1. 教学轨：提供完整演示脚本，确保你理解机制与工程链路。
-2. 作业轨：必须完成迁移实现（变更任务约束/接口/评测方式），不能直接复制教学脚本通过。
+### 教学轨
 
-反复制条款（强制）：
+- 文档提供完整可运行的演示脚本
+- 帮助你理解核心机制和工程链路
+- 可以直接运行验证理解
 
-- 仅改参数（如重试次数、端口、提示词）不算通过。
-- 与教学脚本核心函数近似同构且无实质结构改动，不算通过。
-- 每章必须提交实现说明（`implementation_notes.md` 或 `implementation_notes_ch*.md`），包含：
-  - 与教学脚本的结构差异
-  - 至少 1 次失败尝试与修复
-  - 迁移约束如何被满足
-  - 真实 API 验证记录（成功/失败样本与环境信息）
+### 作业轨
 
-## 阶段量化验收清单
+- 你必须实现一个"迁移任务版本"
+- 不可直接复用教学脚本通过
+- 必须体现结构性差异或实现创新
 
-满足以下条件可判定“阶段 4 通过”：
+## 反复制条款（强制）
 
-1. 每章有迁移实现脚本（不是只改参数）
-2. 每章有可执行产物（报告/日志/图表/服务接口）
-3. API 接入章节：
-- 连续调用 50 次，失败率 <= 5%
-- 记录重试 attempt，并输出失败分布统计
-4. 真实 API 最小验证（必选，不可 mock-only 通过）：
-- 至少 20 次真实 API 调用（同一环境、同一报告周期）
-- 输出真实成功率、错误分类、P50/P95 延迟、真实成本样本
-- 若无 `LLM_API_KEY`，必须提交阻塞说明与补测计划，阶段最多判定 `conditional pass`
-5. 工具调用章节：
-- 至少 20 条评测样本，工具路由命中率 >= 90%
-- 至少 5 条对抗输入，越权调用拦截率 = 100%
-6. 后端章节：
-- 至少 2 个接口可用，含 request_id 追踪
-- 错误请求日志覆盖率 >= 95%
-7. 成本与安全章节：
-- 成本报告包含路径级聚合、预算告警
-- 至少 1 个自定义综合指标（例如 quality-cost score）
+若作业核心函数与教学脚本同构且无实质改动，判定未通过。
 
-## 评分权重与通过阈值
+每节必须提交实现说明文档（可用统一文件名 `implementation_notes.md`，也可按章节拆分），说明：
 
-- Correctness（功能正确性）：30%
-- Independent transfer implementation（自主迁移实现）：40%
-- Analysis and explanation（分析解释）：20%
-- Engineering hygiene（工程规范）：10%
+1. 你改了哪些任务约束/输入输出/评测方式
+2. 你的实现与教学脚本的关键结构差异
+3. 至少 1 次失败调试记录与修复
+4. 真实 API 验证记录（成功/失败样本与环境信息）
 
-通过阈值：
+## 真实 API 验证要求（强制）
 
-- `>=85`: pass
-- `70-84`: conditional pass（需修复后复检）
-- `<70`: fail
+本阶段必须有真实 API 验证，不可仅用 mock 通过：
+
+| 要求项 | 阈值 | 说明 |
+|--------|------|------|
+| 真实 API 调用次数 | >= 20 次 | 同一环境、同一报告周期 |
+| 成功率记录 | 必须输出 | 成功次数 / 总次数 |
+| 错误分类 | 必须输出 | timeout/429/5xx/其他 |
+| 延迟统计 | 必须输出 | P50、P95 |
+| 成本样本 | 必须输出 | 或说明估算方法 |
+
+### API 配置
+
+```bash
+export Ali_BAI_LIAN_API_KEY="your_api_key"
+export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
+```
+
+若当前环境没有 API Key：
+
+- 在报告中明确写"阻塞原因 + 计划补测时间 + 目标环境"
+- 本阶段最多判定 `conditional pass`
+
+## 阶段量化验收
+
+满足以下条件可判定"阶段 4 通过"：
+
+| Gate | Threshold | Description |
+|------|-----------|-------------|
+| 文档可执行性完成率 | >= 90% | 文档中的命令和代码可执行比例 |
+| 关键阻塞数量 | = 0 | 无阻塞性问题 |
+| 作业清晰度 | >= 8/10 | 作业要求明确可执行 |
+| 目标对齐度 | >= 85/100 | 内容与目标对齐 |
+
+### 必要证据
+
+| 验收项 | 阈值 | 说明 |
+|--------|------|------|
+| 每章迁移实现脚本 | 是 | 不是仅改参数 |
+| 每章可执行产物 | 是 | 报告/日志/图表/服务接口 |
+| API 连续调用 50 次 | 失败率 <= 5% | 记录重试 attempt |
+| 真实 API 验证 | >= 20 次 | 或提交阻塞说明 |
+| 工具路由命中率 | >= 90% | 评测样本 >= 20 条 |
+| 对抗拦截率 | = 100% | 对抗样本 >= 5 条 |
+| 后端接口可用 | >= 2 个 | 含 request_id 追踪 |
+| 错误日志覆盖率 | >= 95% | 所有失败请求写日志 |
+| 成本路径聚合 | 是 | 含预算告警 |
+| 自定义综合指标 | >= 1 个 | 参与优化决策 |
+
+### 建议评分权重
+
+| 维度 | 权重 |
+|------|------|
+| 正确性 | 30% |
+| 自主实现与迁移 | 40% |
+| 分析与解释 | 20% |
+| 工程规范 | 10% |
+
+## 前置条件
+
+完成本阶段前，请确保：
+
+- 已完成 Stage 01（Python 基础、Git 工作流）
+- 已完成 Stage 02（监督学习、PyTorch 基础）
+- 已完成 Stage 03（深度学习、LLM 原理）
+- 有基础 Python 和 API 概念
+- 有可用的 API Key（阿里云百炼）
+
+## 环境依赖
+
+```bash
+# 核心依赖
+pip install fastapi uvicorn pydantic
+
+# 可选依赖（用于真实 API 调用）
+pip install openai
+```
+
+## 常见问题
+
+| 问题 | 处理方法 |
+|------|---------|
+| API Key 不可用 | 先用 mock 模式跑通流程，记录阻塞说明 |
+| API 调用费用 | 使用小模型、短 prompt 控制成本 |
+| 网络访问失败 | 检查网络环境，使用国内 API |
+| 服务端口冲突 | 更换端口 `uvicorn app.main:app --port 8001` |
 
 ## 知识点清单
 
-- `01_ai_tools_and_model_selection.md`
-- `02_llm_api_integration.md`
-- `03_function_calling_and_tool_use.md`
-- `04_ai_app_backend_design.md`
-- `05_safety_cost_observability.md`
+- [ ] 模型选型四维决策（质量/延迟/成本/隐私）
+- [ ] 硬约束过滤与加权评分
+- [ ] API 调用可靠性（重试、超时、流式）
+- [ ] 指数退避与 jitter
+- [ ] 工具路由与参数校验
+- [ ] 白名单防御机制
+- [ ] FastAPI 服务化
+- [ ] 请求追踪与错误日志
+- [ ] 成本聚合与预算告警
+- [ ] 自定义综合指标设计
 
-## 作业提交物最低要求（自动补充）
+## 阶段综合作业
 
-- 每个作业必须包含：输入、输出、关键步骤、验收标准、失败样例说明。
-- 每个报告型文件必须包含：结论、证据、问题、改进计划。
-- 禁止仅改参数的“伪完成”，必须体现结构性迁移或实现差异。
+完成全部章节后，综合应用本阶段所学：
 
-## 阶段综合作业（自动补充）
+1. 构建一个完整的 AI API 应用（模型选型 + API 调用 + 工具集成 + 后端服务）
+2. 完成真实 API 验证并输出完整报告
+3. 实现成本监控与优化闭环
+4. 提交完整的 `implementation_notes.md`
 
-- 覆盖当前阶段核心能力，并复用前置阶段已学技能。
-- 输出完整证据链：命令、结果、失败修复、复盘结论。
-- 通过条件：可复现、可解释、可审查。
+## 自检命令
 
-## 可量化验收（自动补充）
+完成本阶段后，运行以下命令确认达成：
+
+```bash
+# 检查产物文件
+ls -la *.md *.py
+ls -la app/
+
+# 检查关键产物
+cat implementation_notes.md | head -50
+cat real_api_validation_report.md | head -30
+
+# 检查服务可用性
+curl http://127.0.0.1:8000/docs
+```
+
+预期结果：
+
+- 所有 `.py` 脚本可执行
+- 所有 `.md` 报告文件存在且内容完整
+- `implementation_notes.md` 包含每章的迁移说明
+- `real_api_validation_report.md` 包含真实 API 验证结果
+
+## 知识点与作业映射表
+
+| 知识点文档 | 核心作业 | 验收证据 |
+|-----------|---------|---------|
+| 01_ai_tools_and_model_selection.md | 模型选型决策 | `benchmark_models_transfer.py`, `model_selection_table.md` |
+| 02_llm_api_integration.md | API 调用封装 | `api_client_transfer.py`, `api_failure_rate.md`, `real_api_validation_report.md` |
+| 03_function_calling_and_tool_use.md | 工具调用评测 | `tool_calling_transfer.py`, `tool_eval_set.json`, `tool_calling_eval.md` |
+| 04_ai_app_backend_design.md | 后端服务设计 | `app/main_transfer.py`, `app.log`, `backend_design_notes.md` |
+| 05_safety_cost_observability.md | 成本分析优化 | `cost_report_transfer.py`, `cost_optimization_notes.md` |
+
+## 通过条件
 
 - 文档可执行性完成率 >= 90%
 - 关键阻塞数量 = 0
 - 作业清晰度 >= 8/10
 - 目标对齐度 >= 85/100
-
-## 运行说明与常见错误（自动补充）
-
-- 若命令中包含多行 `printf` 片段，请改为单行写法再执行。
-- 若 `python -m pytest -q` 提示 `no tests ran`，先确认 `tests/` 目录与测试文件已创建。
-- 若出现 `FileNotFoundError`（如 `tests/test_text_stats.py`），先补齐缺失文件后再执行编译/测试命令。
-- 推荐执行顺序：先创建目录/脚本，再运行校验命令（`py_compile` / `pytest`）。
