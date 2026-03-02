@@ -30,7 +30,21 @@ export Ali_BAI_LIAN_API_KEY="your_api_key"
 export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
 ```
 
-### 3.2 Mock 模式
+### 3.2 可用模型名称
+
+该端点支持的模型名称（已验证）：
+
+| 模型 | 说明 | 推荐场景 |
+|------|------|---------|
+| `glm-5` | 智谱 GLM-5 | 通用对话 |
+| `glm-4.7` | 智谱 GLM-4.7 | 通用对话 |
+| `qwen3.5-plus` | 千问 Plus | 复杂任务 |
+| `kimi-k2.5` | Kimi K2.5 | 长文本 |
+| `MiniMax-M2.5` | MiniMax | 通用对话 |
+
+**注意**: 常见的 `qwen-turbo`、`qwen-plus` 等名称在此端点不支持，请使用上表中的名称。
+
+### 3.3 Mock 模式
 
 如果只是学习流程，可先用 mock（本节脚本默认 mock），但最终必须完成真实 API 验证。
 
