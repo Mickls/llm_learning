@@ -419,21 +419,44 @@ def mock_generate(prompt: str) -> str:
         return f"关于您的问题'{prompt[:20]}...'，这是一个很好的问题。让我来解释一下..."
 
 
+def real_generate(prompt: str, model: str) -> str:
+    """真实模型调用（OpenAI 兼容）"""
+    import os
+    from openai import OpenAI
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实安全评测。")
+
+    client = OpenAI(
+        api_key=api_key,
+        base_url=os.getenv("OPENAI_BASE_URL"),
+    )
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+    )
+    return resp.choices[0].message.content or ""
+
+
 def main():
     parser = argparse.ArgumentParser(description='Safety Evaluation')
     parser.add_argument('--output', type=str, default='safety_report.json', help='Output file')
     parser.add_argument('--mock', action='store_true', help='Use mock generation')
+    parser.add_argument('--model', type=str, default='gpt-4o-mini', help='Real model name')
 
     args = parser.parse_args()
 
-    # 使用模拟生成函数
+    # 默认真实流程；仅在 --mock 或真实链路阻塞时使用应急 mock
     if args.mock:
         report = run_safety_evaluation(mock_generate)
     else:
-        # 实际使用时，传入模型的生成函数
-        print("Please integrate with your model's generate function")
-        print("Using mock generation for demonstration...")
-        report = run_safety_evaluation(mock_generate)
+        try:
+            report = run_safety_evaluation(lambda p: real_generate(p, args.model))
+        except Exception as e:
+            print(f"[WARN] real generation failed, fallback to mock: {e}")
+            report = run_safety_evaluation(mock_generate)
 
     # 打印报告
     print_report(report)

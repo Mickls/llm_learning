@@ -58,34 +58,62 @@ app/
 `app/services/llm_client.py`：
 
 ```python
+import os
 import time
 from typing import Optional
 
+from openai import OpenAI
 
-def chat(prompt: str) -> dict:
+def _real_chat_completion(prompt: str, model: str) -> str:
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实调用。")
+    client = OpenAI(api_key=api_key, base_url=os.getenv("OPENAI_BASE_URL"))
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+    )
+    return resp.choices[0].message.content or ""
+
+
+def _emergency_mock_response(prompt: str) -> str:
+    return f"[mock-llm] {prompt}"
+
+
+def chat(prompt: str, model: str = "gpt-4o-mini", provider: str = "real") -> dict:
     """
     调用 LLM 进行对话
     返回包含响应和元数据的字典
     """
     start = time.time()
 
-    # 模拟 LLM 调用延迟
-    time.sleep(0.03)
+    # 默认真实调用，仅在 provider=mock 或真实链路失败时回退
+    if provider == "mock":
+        time.sleep(0.03)
+        response = _emergency_mock_response(prompt)
+        model_name = "mock-llm"
+    else:
+        try:
+            response = _real_chat_completion(prompt, model)
+            model_name = model
+        except Exception as e:
+            print(f"[WARN] real chat failed, fallback to mock: {e}")
+            response = _emergency_mock_response(prompt)
+            model_name = "mock-llm"
 
-    # 模拟响应
-    response = f"[mock-llm] {prompt}"
     latency_ms = int((time.time() - start) * 1000)
 
     return {
         "response": response,
         "latency_ms": latency_ms,
-        "model": "mock-llm",
+        "model": model_name,
         "input_tokens": max(1, len(prompt) // 4),
         "output_tokens": max(1, len(response) // 4),
     }
 
 
-def summarize(text: str) -> dict:
+def summarize(text: str, model: str = "gpt-4o-mini", provider: str = "real") -> dict:
     """
     调用 LLM 进行摘要
     """
@@ -93,13 +121,24 @@ def summarize(text: str) -> dict:
 
     # 输入截断
     short = text[:200].replace("\n", " ")
-    response = f"summary: {short}..."
+    if provider == "mock":
+        response = f"summary: {short}..."
+        model_name = "mock-llm"
+    else:
+        prompt = f"请总结以下文本，输出 3-5 句话：\n\n{short}"
+        try:
+            response = _real_chat_completion(prompt, model)
+            model_name = model
+        except Exception as e:
+            print(f"[WARN] real summarize failed, fallback to mock: {e}")
+            response = f"summary: {short}..."
+            model_name = "mock-llm"
     latency_ms = int((time.time() - start) * 1000)
 
     return {
         "response": response,
         "latency_ms": latency_ms,
-        "model": "mock-llm",
+        "model": model_name,
         "input_tokens": max(1, len(text) // 4),
         "output_tokens": max(1, len(response) // 4),
     }
@@ -351,7 +390,7 @@ curl -X POST http://127.0.0.1:8000/chat \
 ```json
 {
   "request_id": "a1b2c3d4",
-  "answer": "[mock-llm] hello",
+  "answer": "你好，这里是接口返回的示例内容。",
   "latency_ms": 30
 }
 ```
@@ -372,7 +411,7 @@ curl -X POST http://127.0.0.1:8000/chat \
 {
   "request_id": "a1b2c3d4",
   "path": "/chat",
-  "model": "mock-llm",
+  "model": "gpt-4o-mini",
   "input_tokens": 10,
   "output_tokens": 5,
   "estimated_cost": 0.000015,

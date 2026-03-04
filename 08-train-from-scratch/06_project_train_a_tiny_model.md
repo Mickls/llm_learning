@@ -563,8 +563,6 @@ This model was created for educational purposes only. It should not be used for 
                 step_func()
             except Exception as e:
                 self.log(f"Error in {step_name}: {e}")
-                import traceback
-                traceback.print_exc()
 
         # 保存总结
         total_time = time.time() - self.start_time
