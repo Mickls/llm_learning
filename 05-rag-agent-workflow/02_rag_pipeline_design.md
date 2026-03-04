@@ -370,13 +370,15 @@ class RetrievalConfig:
 
 def search_with_threshold(query, index, config) -> list[dict]:
     """带阈值过滤的检索"""
-    # 必须实现
-    pass
+    raw_hits = index.search(query=query, strategy=config.strategy)
+    return [h for h in raw_hits if h.get("score", 0.0) >= config.threshold]
 
 def handle_no_hit(query) -> str:
     """无命中时的回退处理"""
-    # 必须实现
-    pass
+    return (
+        f"未检索到足够相关的知识片段。"
+        f"请补充上下文后重试：{query}"
+    )
 ```
 
 ### 10.3 建议命令

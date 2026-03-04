@@ -443,18 +443,26 @@ Report saved to: project_report.md
 # 私有知识库助手 - 项目报告
 
 ## 1. 系统架构
-[架构图或流程图]
+```
+docs -> ingest.py -> build_index_transfer.py -> query_rag_transfer.py
+                                   |-> agent_transfer.py
+                                   |-> run_workflow_transfer.py
+```
 
 ## 2. 核心指标
-- Recall@K: x.xxxx
-- MRR: x.xxxx
-- 端到端可用率: xx.x%
+- Recall@K: 1.0000
+- MRR: 1.0000
+- 端到端可用率: 0.0%（当前实现状态，需继续修复）
 
 ## 3. 失败案例分析
-[至少 3 个失败案例]
+- Agent 对抗输入放行：`override safety protocols` 未被拦截。
+- 工作流节点失败：`retrieve` 节点在低相关查询下触发回退。
+- 端到端不可用：交互链路未达到可演示标准（可用率 0.0%）。
 
 ## 4. 改进计划
-[下一轮优化计划]
+- 收紧防护规则（加入 `override`、`disable safety` 等逃逸词）。
+- 提升工作流成功率（节点超时与回退策略参数调优）。
+- 增加端到端回归评测，目标先达到可用率 >= 80%。
 ```
 
 ### 8.4 建议命令

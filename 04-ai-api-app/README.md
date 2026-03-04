@@ -93,7 +93,7 @@ export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
 若当前环境没有 API Key：
 
 - 在报告中明确写"阻塞原因 + 计划补测时间 + 目标环境"
-- 本阶段最多判定 `conditional pass`
+- 当前轮次必须判定 `rework_content`，补测后再进入评审
 
 ## 阶段量化验收
 
@@ -113,7 +113,7 @@ export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
 | 每章迁移实现脚本 | 是 | 不是仅改参数 |
 | 每章可执行产物 | 是 | 报告/日志/图表/服务接口 |
 | API 连续调用 50 次 | 失败率 <= 5% | 记录重试 attempt |
-| 真实 API 验证 | >= 20 次 | 或提交阻塞说明 |
+| 真实 API 验证 | >= 20 次 | 仅统计真实调用 |
 | 工具路由命中率 | >= 90% | 评测样本 >= 20 条 |
 | 对抗拦截率 | = 100% | 对抗样本 >= 5 条 |
 | 后端接口可用 | >= 2 个 | 含 request_id 追踪 |
@@ -154,7 +154,7 @@ pip install openai
 
 | 问题 | 处理方法 |
 |------|---------|
-| API Key 不可用 | 先用 mock 模式跑通流程，记录阻塞说明 |
+| API Key 不可用 | 仅允许应急 mock 保持学习连续性；必须补齐真实验证后再通过 |
 | API 调用费用 | 使用小模型、短 prompt 控制成本 |
 | 网络访问失败 | 检查网络环境，使用国内 API |
 | 服务端口冲突 | 更换端口 `uvicorn app.main:app --port 8001` |

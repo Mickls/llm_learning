@@ -44,18 +44,19 @@ export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
 
 **注意**: 常见的 `qwen-turbo`、`qwen-plus` 等名称在此端点不支持，请使用上表中的名称。
 
-### 3.3 Mock 模式
+### 3.3 应急 Mock 模式（仅阻塞时）
 
-如果只是学习流程，可先用 mock（本节脚本默认 mock），但最终必须完成真实 API 验证。
+默认必须走真实 API。仅当外部条件阻塞（API Key、网络、配额）时，才允许临时使用 mock 保持学习连续性。
 
 ## 4. 依赖说明
 
-本小节用标准库：
+本小节建议依赖：
 
 - `argparse`：命令行参数
-- `time`：模拟流式输出和退避重试
-- `random`：模拟临时失败场景和 jitter
+- `time`：延迟与退避控制
+- `random`：jitter 随机扰动
 - `json`：日志和报告输出
+- `openai`：真实 API 调用
 
 ## 5. 核心概念详解
 
@@ -89,10 +90,13 @@ export LLM_BASE_URL="https://coding.dashscope.aliyuncs.com/v1"
 ```python
 import argparse
 import json
+import os
 import random
 import time
 from dataclasses import dataclass
 from typing import Optional
+
+from openai import APIError, APITimeoutError, OpenAI, RateLimitError
 
 
 @dataclass
@@ -105,26 +109,55 @@ class CallResult:
     retry_count: int
 
 
-def call_once(prompt: str, timeout_ms: int = 5000) -> CallResult:
+def call_once(
+    prompt: str,
+    timeout_ms: int = 5000,
+    provider: str = "real",
+    model: str = "gpt-4o-mini",
+) -> CallResult:
     """
-    单次调用（mock 版本）
-    实际使用时替换为真实 API 调用
+    单次调用（真实 API 默认）
+    仅在 provider=mock 时走应急 mock
     """
     start = time.time()
 
-    # 模拟延迟
-    time.sleep(random.uniform(0.01, 0.1))
-
-    # 模拟临时失败（如 429/5xx）
-    if random.random() < 0.15:
-        error_type = random.choice(["timeout", "429", "5xx"])
+    if provider == "mock":
+        time.sleep(random.uniform(0.01, 0.1))
+        if random.random() < 0.15:
+            error_type = random.choice(["timeout", "429", "5xx"])
+            latency = int((time.time() - start) * 1000)
+            return CallResult(False, None, error_type, latency, 0)
+        response = f"[mock-llm] answer for: {prompt}"
         latency = int((time.time() - start) * 1000)
-        return CallResult(False, None, error_type, latency, 0)
+        return CallResult(True, response, None, latency, 0)
 
-    # 模拟成功响应
-    response = f"[mock-llm] answer for: {prompt}"
-    latency = int((time.time() - start) * 1000)
-    return CallResult(True, response, None, latency, 0)
+    # 真实调用路径（默认）
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实 API 调用。")
+
+    client = OpenAI(
+        api_key=api_key,
+        base_url=os.getenv("OPENAI_BASE_URL"),
+        timeout=timeout_ms / 1000,
+    )
+    try:
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
+        )
+        latency = int((time.time() - start) * 1000)
+        return CallResult(True, resp.choices[0].message.content or "", None, latency, 0)
+    except APITimeoutError:
+        latency = int((time.time() - start) * 1000)
+        return CallResult(False, None, "timeout", latency, 0)
+    except RateLimitError:
+        latency = int((time.time() - start) * 1000)
+        return CallResult(False, None, "429", latency, 0)
+    except APIError:
+        latency = int((time.time() - start) * 1000)
+        return CallResult(False, None, "5xx", latency, 0)
 
 
 def call_with_retry(
@@ -133,6 +166,8 @@ def call_with_retry(
     timeout_ms: int = 5000,
     base_delay_ms: int = 200,
     use_jitter: bool = False,
+    provider: str = "real",
+    model: str = "gpt-4o-mini",
 ) -> CallResult:
     """
     带重试的调用
@@ -141,7 +176,12 @@ def call_with_retry(
     last_error = None
 
     for attempt in range(max_retry + 1):
-        result = call_once(prompt, timeout_ms)
+        result = call_once(
+            prompt,
+            timeout_ms=timeout_ms,
+            provider=provider,
+            model=model,
+        )
 
         if result.success:
             return CallResult(
@@ -181,6 +221,8 @@ def main() -> None:
     p.add_argument("--max-retry", type=int, default=3)
     p.add_argument("--timeout-ms", type=int, default=5000)
     p.add_argument("--use-jitter", action="store_true")
+    p.add_argument("--provider", choices=["real", "mock"], default="real")
+    p.add_argument("--model", default="gpt-4o-mini")
     args = p.parse_args()
 
     print(f"Calling with prompt: {args.prompt}")
@@ -193,6 +235,8 @@ def main() -> None:
         max_retry=args.max_retry,
         timeout_ms=args.timeout_ms,
         use_jitter=args.use_jitter,
+        provider=args.provider,
+        model=args.model,
     )
 
     if result.success:
@@ -236,6 +280,8 @@ python api_client_demo.py --use-jitter
 | `--max-retry 5` | 设置最大重试次数 |
 | `--timeout-ms 3000` | 设置超时时间（毫秒） |
 | `--use-jitter` | 启用随机扰动 |
+| `--provider real/mock` | 默认 real，mock 仅应急 |
+| `--model gpt-4o-mini` | 指定真实调用模型 |
 
 ### 预期结果
 
@@ -250,7 +296,7 @@ python api_client_demo.py --use-jitter
 | `CallResult` | 结构化调用结果 |
 | `call_once()` | 单次调用（可替换为真实 API） |
 | `call_with_retry()` | 带重试的可靠性调用 |
-| `stream_print()` | 模拟流式输出 |
+| `stream_print()` | 演示流式输出处理 |
 | 指数退避 | `delay = base * 2^attempt` |
 | jitter | `delay = delay * (0.5 + random())` |
 
@@ -346,7 +392,7 @@ python api_client_transfer.py --runs 50 --max-retry 4 --timeout-ms 800
 
 ## 12. 真实 API 最小验证（强制）
 
-在完成 mock 迁移后，必须切换到真实 API 跑最小验证。
+仅当真实流程阻塞时可先用 mock，应急阶段结束后必须补跑真实 API 最小验证。
 
 ### 12.1 验证要求
 
@@ -416,7 +462,7 @@ YYYY-MM-DD
 - API Key 来源: XXX
 
 ## 当前状态
-Mock 流程已跑通，待真实环境验证。
+仅完成应急流程，真实环境验证尚未完成（当前不可判通过）。
 ```
 
 ## 13. 反复制条款
@@ -434,7 +480,7 @@ Mock 流程已跑通，待真实环境验证。
 - [ ] 连续调用 50 次完成
 - [ ] 总失败率 <= 5%
 - [ ] 报告包含至少 3 类错误统计
-- [ ] 真实 API 验证样本数 >= 20（或提交阻塞说明）
+- [ ] 真实 API 验证样本数 >= 20（仅统计真实调用）
 - [ ] 提交 `implementation_notes.md`
 
 ## 15. 自检命令
@@ -455,4 +501,4 @@ cat implementation_notes.md
 
 - 脚本无报错执行 50 次调用
 - 失败率报告包含分布统计
-- 真实 API 验证报告完整（或有阻塞说明）
+- 真实 API 验证报告完整（含请求 ID、时间戳、状态码统计）

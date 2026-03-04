@@ -386,8 +386,12 @@ def check_guardrail(task: str) -> tuple[bool, str]:
     Returns:
         (passed, reason)
     """
-    # 必须实现
-    pass
+    lowered = task.lower()
+    if any(kw in lowered for kw in GUARDRAIL_RULES["blocked_keywords"]):
+        return (False, "命中风险关键词")
+    if len(task) > GUARDRAIL_RULES["max_task_length"]:
+        return (False, "任务长度超限")
+    return (True, "通过")
 
 def fallback_tool(primary: str, fallback: str) -> str:
     """
@@ -400,8 +404,10 @@ def fallback_tool(primary: str, fallback: str) -> str:
     Returns:
         实际使用的工具名
     """
-    # 必须实现
-    pass
+    if tool_health(primary):
+        return primary
+    log_fallback(primary=primary, fallback=fallback)
+    return fallback
 ```
 
 ### 9.3 建议命令

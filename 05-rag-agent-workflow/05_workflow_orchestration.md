@@ -342,8 +342,15 @@ class WorkflowEngineTransfer:
         Returns:
             NodeState: 节点状态
         """
-        # 必须实现
-        pass
+        started_at = time.time()
+        try:
+            output = primary_processor(input_data)
+            return NodeState(node_id=node_id, status="ok", output=output, elapsed=time.time() - started_at)
+        except Exception as err:
+            if fallback_processor is None:
+                return NodeState(node_id=node_id, status="failed", error=str(err), elapsed=time.time() - started_at)
+            fb_output = fallback_processor(input_data)
+            return NodeState(node_id=node_id, status="fallback", output=fb_output, error=str(err), elapsed=time.time() - started_at)
 
 
 # 示例：工作流评估报告结构

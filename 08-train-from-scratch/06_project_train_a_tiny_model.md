@@ -453,6 +453,8 @@ class PipelineRunner:
         self.log("=" * 60)
         self.log("Step 5: Creating Model Card")
         self.log("=" * 60)
+        current_year = datetime.now().year
+        created_date = datetime.now().strftime("%Y-%m-%d")
 
         model_card = f"""# Model Card: TinyGPT
 
@@ -521,14 +523,14 @@ This model was created for educational purposes only. It should not be used for 
 @misc{{tinygpt,
   author = {{Educational Project}},
   title = {{TinyGPT}},
-  year = {{{datetime.now().year}}},
+  year = {{{current_year}}},
   note = {{Educational demonstration}}
 }}
 ```
 
 ## Contact
 
-- **Created**: {datetime.now().strftime('%Y-%m-%d')}
+- **Created**: {created_date}
 - **Purpose**: Educational demonstration
 """
 

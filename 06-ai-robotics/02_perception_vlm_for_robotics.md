@@ -58,7 +58,7 @@ detection_result = {
 
 ### 3.1 创建仿真视觉系统
 
-创建文件 `vision_pipeline.py`：
+使用脚本 `ch02_perception_vlm.py`（本章统一交付文件）：
 
 ```python
 #!/usr/bin/env python3
@@ -67,7 +67,7 @@ detection_result = {
 演示：从仿真环境获取图像 -> 目标检测 -> 结构化输出
 
 运行方式：
-    python vision_pipeline.py
+    python ch02_perception_vlm.py
 """
 
 import argparse
@@ -317,13 +317,13 @@ if __name__ == "__main__":
 
 ```bash
 # 基本运行
-python vision_pipeline.py
+python ch02_perception_vlm.py
 
 # 保存结果到文件
-python vision_pipeline.py --output perception_result.json
+python ch02_perception_vlm.py --output perception_result.json
 
 # GUI 模式查看环境
-python vision_pipeline.py --mode gui
+python ch02_perception_vlm.py --mode gui
 ```
 
 **预期结果**：
@@ -348,9 +348,12 @@ python vision_pipeline.py --mode gui
 """
 
 import json
+import os
 from dataclasses import dataclass
 from typing import List, Optional
 from enum import Enum
+
+from openai import OpenAI
 
 
 class ActionType(Enum):
@@ -430,9 +433,29 @@ Generate the action sequence:"""
 
         return full_prompt
 
+    def call_real_llm(self, task_prompt: str, model: str = "gpt-4o-mini") -> str:
+        """真实 LLM 调用（默认路径）"""
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实任务规划。")
+
+        client = OpenAI(
+            api_key=api_key,
+            base_url=os.getenv("OPENAI_BASE_URL"),
+        )
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": "You are a robot task planner. Output strict JSON array only."},
+                {"role": "user", "content": task_prompt},
+            ],
+            temperature=0.0,
+        )
+        return resp.choices[0].message.content or "[]"
+
     def parse_plan_from_response(self, llm_response: str) -> List[TaskAction]:
-        """解析 LLM 响应为动作序列（模拟）"""
-        # 这里模拟 LLM 响应解析
+        """解析 LLM 响应为动作序列（真实流程与应急流程共用）"""
+        # 真实流程：解析真实 LLM 的 JSON 输出
         # 实际应用中需要解析 JSON 响应
         actions = []
 
@@ -457,9 +480,9 @@ Generate the action sequence:"""
 
         return actions
 
-    def generate_mock_llm_response(self, user_command: str) -> str:
-        """生成模拟的 LLM 响应"""
-        # 模拟 LLM 根据场景和命令生成响应
+    def generate_emergency_mock_llm_response(self, user_command: str) -> str:
+        """仅在真实 LLM 不可用时使用的应急 mock 响应"""
+        # 应急 mock：保证流程可演示，但不能替代真实验证
         responses = {
             "pick": '''[
     {"action": "pick", "target": "red_cube", "position": [0.5, 0.3, 0.05]}
@@ -489,8 +512,8 @@ def main():
     # 创建生成器
     generator = TaskPromptGenerator()
 
-    # 加载感知结果（模拟）
-    mock_perception = {
+    # 加载感知结果（演示样例）
+    sample_perception = {
         "scene_description": "Scene contains 3 objects: a red cube, a green cube, and a blue cube.",
         "objects": [
             {"label": "red_cube", "color": "red", "position_3d": [0.5, 0.3, 0.05]},
@@ -499,7 +522,7 @@ def main():
         ]
     }
 
-    generator.load_perception_result(mock_perception)
+    generator.load_perception_result(sample_perception)
 
     # 测试不同命令
     test_commands = [
@@ -518,9 +541,14 @@ def main():
         print("\n[Generated Prompt]:")
         print(task_prompt)
 
-        # 获取模拟 LLM 响应
-        llm_response = generator.generate_mock_llm_response(command)
-        print("\n[Mock LLM Response]:")
+        # 默认真实 LLM；仅阻塞时回退应急 mock
+        try:
+            llm_response = generator.call_real_llm(task_prompt)
+            print("\n[Real LLM Response]:")
+        except Exception as e:
+            print(f"\n[WARN] real LLM failed, fallback to emergency mock: {e}")
+            llm_response = generator.generate_emergency_mock_llm_response(command)
+            print("\n[Emergency Mock LLM Response]:")
         print(llm_response)
 
         # 解析动作
@@ -546,14 +574,14 @@ python task_prompt_generator.py
 
 **预期结果**：
 - 输出不同命令对应的任务提示
-- 显示模拟的 LLM 响应
+- 在真实 LLM 可用时，输出真实动作规划响应；阻塞时可展示应急 mock 响应
 - 解析并输出动作序列
 
 ## 5. 验收练习
 
 ### 练习：完整感知到任务转换
 
-创建文件 `exercise_perception_to_task.py`：
+在 `ch02_perception_vlm.py` 中完成“感知到任务转换”练习：
 
 ```python
 #!/usr/bin/env python3
@@ -724,7 +752,7 @@ if __name__ == "__main__":
 运行验收：
 
 ```bash
-python exercise_perception_to_task.py
+python ch02_perception_vlm.py
 ```
 
 **验收标准**：
@@ -736,10 +764,10 @@ python exercise_perception_to_task.py
 
 | 检查项 | 通过标准 |
 |--------|----------|
-| 视觉管道运行 | `vision_pipeline.py` 输出 3 个物体信息 |
+| 视觉管道运行 | `ch02_perception_vlm.py` 输出 3 个物体信息 |
 | 场景描述生成 | 输出包含物体位置的结构化描述 |
 | 任务提示生成 | 能将命令转换为 JSON 格式的动作序列 |
-| 练习完成 | `exercise_perception_to_task.py` 所有验收项通过 |
+| 练习完成 | `ch02_perception_vlm.py` 所有验收项通过 |
 
 ## 7. 常见问题排查
 

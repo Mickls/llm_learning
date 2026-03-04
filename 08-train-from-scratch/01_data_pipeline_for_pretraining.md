@@ -169,7 +169,7 @@ class DataPipeline:
             # 如果主要是中文（>70%），保留
             # 如果主要是英文（<30%中文），保留
             # 中间混合的也保留
-            pass  # 暂时不过滤语言
+            _ = chinese_ratio  # 暂不按语言比例过滤，仅保留统计结果
 
         # 检查是否为乱码（高比例非打印字符）
         printable_ratio = sum(1 for c in content if c.isprintable()) / len(content)

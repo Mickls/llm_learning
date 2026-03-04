@@ -425,7 +425,7 @@ import pybullet_data
 
 
 def create_robot_env():
-    # TODO: 实现以下功能
+    # 实现步骤：
     # 1. 连接物理引擎 (DIRECT 模式)
     # 2. 设置重力和资源路径
     # 3. 加载地面

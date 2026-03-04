@@ -17,11 +17,11 @@
 - 会运行 Python 脚本
 - 理解基础的概率和统计概念
 
-### 2.2 为什么本节用 Mock 模型
+### 2.2 执行策略：真实流程优先，mock 仅应急
 
-- 先学习"评测框架和对比方法"，再替换为真实模型
-- 作业可离线复现，避免 API 配置成为阻塞
-- 后续接入真实 LLM 时，评测流程不变
+- 默认使用真实模型执行评测（本地模型或真实 API）
+- 仅在真实流程被外部条件阻塞时，允许临时使用 mock
+- 使用 mock 后必须补跑真实流程并更新报告
 
 ## 3. 核心概念
 
@@ -73,13 +73,35 @@
 ```python
 import argparse
 import json
+import os
+
+from openai import OpenAI
 
 
-def mock_model(prompt: str, user_input: str) -> str:
-    """模拟不同 prompt 对输出质量的影响"""
+def emergency_mock_model(prompt: str, user_input: str) -> str:
+    """真实流程阻塞时的应急 mock 模型"""
     if "结构化" in prompt:
         return f"定义: 检索+生成。优势: 更新知识, 降低幻觉。局限: 检索失败影响结果。问题: {user_input}"
     return f"RAG是检索生成方法。{user_input}"
+
+
+def call_real_model(prompt_template: str, user_input: str, model: str) -> str:
+    """真实模型调用（OpenAI 兼容接口）"""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实流程。")
+
+    client = OpenAI(
+        api_key=api_key,
+        base_url=os.getenv("OPENAI_BASE_URL"),
+    )
+    user_prompt = f"{prompt_template}\n\n问题：{user_input}"
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": user_prompt}],
+        temperature=0.2,
+    )
+    return resp.choices[0].message.content or ""
 
 
 def score_by_keywords(text: str, required_keywords: list[str]) -> float:
@@ -91,6 +113,8 @@ def score_by_keywords(text: str, required_keywords: list[str]) -> float:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", required=True, help="Path to evaluation dataset")
+    p.add_argument("--provider", choices=["real", "mock"], default="real")
+    p.add_argument("--model", default="gpt-4o-mini", help="Model name for real provider")
     args = p.parse_args()
 
     # 加载评测数据
@@ -113,7 +137,10 @@ def main() -> None:
     for name, prompt in prompts.items():
         scores = []
         for item in data:
-            output = mock_model(prompt, item["input"])
+            if args.provider == "mock":
+                output = emergency_mock_model(prompt, item["input"])
+            else:
+                output = call_real_model(prompt, item["input"], args.model)
             scores.append(score_by_keywords(output, item["required_keywords"]))
         avg = sum(scores) / len(scores)
         lines.append(f"| {name} | {avg:.4f} |")
@@ -143,14 +170,15 @@ if __name__ == "__main__":
 | 代码片段 | 作用 |
 |---------|------|
 | `prompts` 字典 | 定义多套待比较模板 |
-| `mock_model` | 模拟不同 prompt 对输出质量的影响 |
+| `emergency_mock_model` | 真实流程阻塞时的应急输出函数 |
+| `call_real_model` | 按模板拼接问题并调用真实模型 |
 | `score_by_keywords` | 按关键词命中率给每条样本打分 |
 | `avg_score` | 汇总每套 prompt 的平均表现 |
 
 ### 4.4 运行脚本
 
 ```bash
-python eval_prompts.py --dataset eval_set.json
+python eval_prompts.py --dataset eval_set.json --provider real
 ```
 
 预期结果：
@@ -266,6 +294,7 @@ final_score = quality_score - lambda * token_cost
 - 仅在 `prompts` 字典增加模板，不改评分逻辑
 - 不同 `lambda` 下最优模板始终不变且无原因分析
 - 质量评分维度少于 2 个
+- 仅提交 mock 评测结果，未补真实模型评测
 
 ## 7. 常见错误与排查
 
@@ -281,6 +310,7 @@ final_score = quality_score - lambda * token_cost
 - [ ] 能解释质量与成本权衡（`lambda` 变化带来的决策差异）
 - [ ] 综合评分器实现正确
 - [ ] 至少 2 个质量维度
+- [ ] 已提供真实模型评测证据（模型信息、原始输出样本、评分结果）
 
 ## 9. 自检命令
 

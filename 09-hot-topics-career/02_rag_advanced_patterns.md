@@ -267,7 +267,7 @@ Adaptive RAG 实现示例
 """
 
 from enum import Enum
-from typing import Tuple
+from typing import Tuple, List
 
 
 class QueryType(Enum):
@@ -324,23 +324,23 @@ class AdaptiveRAG:
 
     def simple_retrieval(self, query: str) -> str:
         """简单检索：单次查询"""
-        # 模拟向量检索
-        return f"[简单检索结果] 关于 '{query}' 的相关信息"
+        docs = self.vector_store.search(query, top_k=3)
+        return "\n".join(docs)
 
     def complex_retrieval(self, query: str, steps: int) -> str:
         """复杂检索：多轮检索和推理"""
         results = []
+        running_query = query
         for i in range(steps):
-            # 模拟迭代检索
-            sub_query = f"[步骤{i+1}] {query}"
-            result = f"[复杂检索结果{i+1}] 关于 '{sub_query}' 的信息"
-            results.append(result)
+            docs = self.vector_store.search(running_query, top_k=2)
+            results.extend(docs)
+            # 迭代改写查询：把上一轮结果拼进下一轮检索条件
+            running_query = f"{query} {' '.join(docs[:1])}"
         return "\n".join(results)
 
     def generate_response(self, query: str, context: str) -> str:
         """生成回答"""
-        # 模拟 LLM 生成
-        return f"基于上下文生成的回答：{context[:100]}..."
+        return self.llm.generate(query=query, context=context)
 
     def query(self, question: str) -> str:
         """
@@ -370,12 +370,57 @@ class AdaptiveRAG:
         return self.generate_response(question, context)
 
 
+class InMemoryVectorStore:
+    """最小可运行真实检索器（TF-IDF + 余弦相似）"""
+
+    def __init__(self, corpus: List[str]):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        self.corpus = corpus
+        self.vectorizer = TfidfVectorizer()
+        self.matrix = self.vectorizer.fit_transform(corpus)
+
+    def search(self, query: str, top_k: int = 3) -> List[str]:
+        from sklearn.metrics.pairwise import cosine_similarity
+        q = self.vectorizer.transform([query])
+        scores = cosine_similarity(q, self.matrix).flatten()
+        ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:top_k]
+        return [self.corpus[i] for i in ranked]
+
+
+class OpenAIAnswerGenerator:
+    """真实生成器（OpenAI 兼容）"""
+
+    def __init__(self, model: str = "gpt-4o-mini"):
+        import os
+        from openai import OpenAI
+
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY 未设置，无法运行真实生成链路。")
+        self.model = model
+        self.client = OpenAI(api_key=api_key, base_url=os.getenv("OPENAI_BASE_URL"))
+
+    def generate(self, query: str, context: str) -> str:
+        prompt = f"问题：{query}\n\n检索上下文：\n{context}\n\n请基于上下文回答。"
+        resp = self.client.chat.completions.create(
+            model=self.model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
+        )
+        return resp.choices[0].message.content or ""
+
+
 def demo_adaptive_rag():
-    """演示 Adaptive RAG"""
-    # 模拟初始化
+    """演示 Adaptive RAG（真实检索 + 真实生成）"""
+    corpus = [
+        "RAG 通过外部检索增强大模型的知识更新能力。",
+        "Hybrid Retrieval 常结合 BM25 与向量检索。",
+        "Reranking 能在召回后提升结果相关性。",
+        "Graph RAG 适用于关系密集型知识场景。",
+    ]
     rag = AdaptiveRAG(
-        vector_store="mock_vector_store",
-        llm="mock_llm"
+        vector_store=InMemoryVectorStore(corpus),
+        llm=OpenAIAnswerGenerator(model="gpt-4o-mini"),
     )
 
     # 测试不同类型的问题
@@ -566,24 +611,84 @@ class RAGEvaluator:
         return "\n".join(report)
 
 
-# 模拟的检索函数
-def mock_bm25_retrieval(query: str) -> List[str]:
-    """模拟 BM25 检索"""
+DOCS = {
+    "doc1": "RAG 结合检索与生成，降低幻觉并支持知识更新。",
+    "doc2": "Graph RAG 通过图结构表达实体关系，提升多跳推理能力。",
+    "doc3": "Reranking 会在召回候选后进行精排，提高 top-k 相关性。",
+    "doc4": "Hybrid Retrieval 融合 BM25 与向量检索，兼顾关键词与语义。",
+    "doc5": "Query Rewriting 可把复杂问题拆解成多个可检索子问题。",
+}
+
+
+def _tokenize(text: str) -> List[str]:
+    return [t for t in text.lower().replace("？", "").replace("。", "").split() if t]
+
+
+def real_bm25_retrieval(query: str) -> List[str]:
+    """真实词项匹配检索（教学版）"""
+    q_tokens = set(_tokenize(query))
+    scored = []
+    for doc_id, content in DOCS.items():
+        d_tokens = set(_tokenize(content))
+        overlap = len(q_tokens & d_tokens)
+        scored.append((doc_id, overlap))
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return [doc_id for doc_id, _ in scored[:3]]
+
+
+def real_vector_retrieval(query: str) -> List[str]:
+    """真实向量检索（TF-IDF + cosine）"""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    doc_ids = list(DOCS.keys())
+    corpus = [DOCS[k] for k in doc_ids]
+    vec = TfidfVectorizer()
+    doc_mat = vec.fit_transform(corpus)
+    q_vec = vec.transform([query])
+    sim = cosine_similarity(q_vec, doc_mat).flatten()
+    ranked = sorted(range(len(sim)), key=lambda i: sim[i], reverse=True)[:3]
+    return [doc_ids[i] for i in ranked]
+
+
+def real_hybrid_retrieval(query: str) -> List[str]:
+    """真实混合检索：合并 BM25 + 向量结果"""
+    bm25 = real_bm25_retrieval(query)
+    vector = real_vector_retrieval(query)
+    merged = []
+    for doc_id in bm25 + vector:
+        if doc_id not in merged:
+            merged.append(doc_id)
+    return merged[:3]
+
+
+def real_reranking_retrieval(query: str) -> List[str]:
+    """真实重排：对混合召回结果按词项覆盖率精排"""
+    candidates = real_hybrid_retrieval(query)
+    q_tokens = set(_tokenize(query))
+    scored = []
+    for doc_id in candidates:
+        d_tokens = set(_tokenize(DOCS[doc_id]))
+        coverage = len(q_tokens & d_tokens) / max(1, len(q_tokens))
+        scored.append((doc_id, coverage))
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return [doc_id for doc_id, _ in scored]
+
+
+# 应急检索函数（仅真实链路阻塞时使用）
+def emergency_bm25_retrieval(query: str) -> List[str]:
     return ["doc1", "doc3", "doc5"]
 
 
-def mock_vector_retrieval(query: str) -> List[str]:
-    """模拟向量检索"""
+def emergency_vector_retrieval(query: str) -> List[str]:
     return ["doc1", "doc2", "doc4"]
 
 
-def mock_hybrid_retrieval(query: str) -> List[str]:
-    """模拟混合检索"""
+def emergency_hybrid_retrieval(query: str) -> List[str]:
     return ["doc1", "doc2", "doc3"]
 
 
-def mock_reranking_retrieval(query: str) -> List[str]:
-    """模拟重排检索"""
+def emergency_reranking_retrieval(query: str) -> List[str]:
     return ["doc1", "doc2", "doc3", "doc4"]
 
 
@@ -611,10 +716,17 @@ def main():
     # 评估各策略
     print("正在评估各 RAG 策略...\n")
 
-    evaluator.benchmark_strategy("BM25", test_queries, mock_bm25_retrieval)
-    evaluator.benchmark_strategy("Vector", test_queries, mock_vector_retrieval)
-    evaluator.benchmark_strategy("Hybrid", test_queries, mock_hybrid_retrieval)
-    evaluator.benchmark_strategy("Reranking", test_queries, mock_reranking_retrieval)
+    try:
+        evaluator.benchmark_strategy("BM25", test_queries, real_bm25_retrieval)
+        evaluator.benchmark_strategy("Vector", test_queries, real_vector_retrieval)
+        evaluator.benchmark_strategy("Hybrid", test_queries, real_hybrid_retrieval)
+        evaluator.benchmark_strategy("Reranking", test_queries, real_reranking_retrieval)
+    except Exception as e:
+        print(f"[WARN] real retrieval failed, fallback to emergency mock: {e}")
+        evaluator.benchmark_strategy("BM25", test_queries, emergency_bm25_retrieval)
+        evaluator.benchmark_strategy("Vector", test_queries, emergency_vector_retrieval)
+        evaluator.benchmark_strategy("Hybrid", test_queries, emergency_hybrid_retrieval)
+        evaluator.benchmark_strategy("Reranking", test_queries, emergency_reranking_retrieval)
 
     # 输出对比报告
     print(evaluator.compare_results())
@@ -668,6 +780,11 @@ Reranking           0.6667      0.8889       0.7556       0.10
 | 实时性要求高 | 缓存 + 简单检索 | 延迟低 |
 
 ## 5. 实操练习
+
+执行规则（强制）：
+- 默认使用真实检索与真实生成链路
+- 仅在真实链路阻塞时允许应急 mock
+- 只提交应急 mock 结果视为未完成
 
 ### 5.1 RAG 进阶评估
 

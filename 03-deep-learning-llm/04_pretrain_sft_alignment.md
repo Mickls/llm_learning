@@ -51,13 +51,27 @@
 | 指令遵循 | 不稳定 | 稳定 |
 | 典型用途 | 续写、补全 | 问答、任务执行 |
 
-## 3. 实操：对比 Base 与 Instruct（Mock 版本）
+## 3. 实操：对比 Base 与 Instruct（真实流程默认）
 
-为什么用 Mock：
+执行原则（强制）：
 
-- 本节目标是理解"输出风格与任务遵循能力差异"
-- 用 Mock 可在无真实 API 前提下稳定复现实验流程
-- 后续接入真实模型时，比较方法不变
+- 默认走真实模型流程（本地模型或真实 API 均可）
+- mock 仅在真实流程因外部阻塞无法执行时启用
+- 即使启用 mock，也必须补交真实流程验证记录后才可判通过
+
+### 3.0 真实流程（默认）
+
+建议最小真实对比路径：
+
+```bash
+# 示例：同问题分别喂给 base 与 instruct 两个真实模型
+python compare_models.py --prompt "总结RAG" --model-a gpt-4o-mini --model-b gpt-4o --provider real
+```
+
+真实流程最低证据要求：
+- 两个真实模型名称与版本
+- 同一批测试问题（>=8）
+- 原始输出片段与评分结果
 
 ### 3.1 创建脚本
 
@@ -65,14 +79,17 @@
 
 ```python
 import argparse
+import os
+
+from openai import OpenAI
 
 
-def mock_base(prompt: str) -> str:
+def emergency_mock_base(prompt: str) -> str:
     """模拟 Base 模型：自由续写风格"""
     return f"RAG is retrieval plus generation. ({prompt[:20]}...)"
 
 
-def mock_instruct(prompt: str) -> str:
+def emergency_mock_instruct(prompt: str) -> str:
     """模拟 Instruct 模型：结构化回复风格"""
     return (
         "1) 定义: RAG = 检索 + 生成\n"
@@ -82,15 +99,39 @@ def mock_instruct(prompt: str) -> str:
     )
 
 
+def call_real_model(prompt: str, model_name: str) -> str:
+    """真实模型调用（OpenAI 兼容接口）"""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY 未设置，无法执行真实流程。")
+
+    client = OpenAI(
+        api_key=api_key,
+        base_url=os.getenv("OPENAI_BASE_URL"),  # 可选：兼容网关
+    )
+    resp = client.chat.completions.create(
+        model=model_name,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+    )
+    return resp.choices[0].message.content or ""
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--prompt", required=True, help="Input prompt")
-    p.add_argument("--model-a", default="base", help="First model name")
-    p.add_argument("--model-b", default="instruct", help="Second model name")
+    p.add_argument("--model-a", default="gpt-4o-mini", help="First model name")
+    p.add_argument("--model-b", default="gpt-4o", help="Second model name")
+    p.add_argument("--provider", choices=["real", "mock"], default="real")
     args = p.parse_args()
 
-    out_a = mock_base(args.prompt)
-    out_b = mock_instruct(args.prompt)
+    # 真实流程默认。仅在明确阻塞时允许使用应急 mock。
+    if args.provider == "mock":
+        out_a = emergency_mock_base(args.prompt)
+        out_b = emergency_mock_instruct(args.prompt)
+    else:
+        out_a = call_real_model(args.prompt, args.model_a)
+        out_b = call_real_model(args.prompt, args.model_b)
 
     print(f"[{args.model_a}]\n{out_a}\n")
     print(f"[{args.model_b}]\n{out_b}\n")
@@ -104,14 +145,16 @@ if __name__ == "__main__":
 
 | 代码片段 | 作用 |
 |---------|------|
-| `mock_base` | 模拟基础模型的续写风格 |
-| `mock_instruct` | 模拟指令模型的结构化输出 |
+| `emergency_mock_base` | 真实流程阻塞时的应急 base 输出 |
+| `emergency_mock_instruct` | 真实流程阻塞时的应急 instruct 输出 |
+| `call_real_model` | 通过 OpenAI 兼容接口调用真实模型 |
 | `--prompt` | 统一输入问题，便于横向对比 |
+| `--provider real/mock` | 默认 real，仅阻塞时可切 mock |
 
 ### 3.3 运行脚本
 
 ```bash
-python compare_models.py --prompt "总结RAG" --model-a base --model-b instruct
+python compare_models.py --prompt "总结RAG" --model-a gpt-4o-mini --model-b gpt-4o --provider real
 ```
 
 预期结果：
@@ -132,7 +175,7 @@ python compare_models.py --prompt "总结RAG" --model-a base --model-b instruct
 python compare_models.py --prompt "什么是机器学习"
 ```
 
-预期结果：输出两个模型的模拟回复。
+预期结果：输出两个真实模型的回复差异（阻塞时可临时使用 mock）。
 
 ## 5. 作业（迁移实现）
 
@@ -200,7 +243,7 @@ python compare_models.py --prompt "什么是机器学习"
 | instruct | X | X | X | X |
 
 ## 详细评分
-### 问题 1: [问题文本]
+### 问题 1: 请解释为什么 SFT 能提升指令遵循能力
 | 模型 | 回复 | 维度1 | 维度2 | 维度3 | 总分 |
 |------|------|-------|-------|-------|------|
 | base | ... | X | X | X | X |
@@ -219,6 +262,7 @@ python compare_models.py --prompt "什么是机器学习"
 - 仅复用教学脚本并手工主观写结论
 - 未给出可重复执行的评分逻辑
 - rubric 维度少于 3 个
+- 仅提交 mock 结果，未补真实流程证据
 
 ## 6. 评测问题文件格式
 
@@ -251,6 +295,7 @@ python compare_models.py --prompt "什么是机器学习"
 - [ ] 能用自定义 rubric 的量化结果支撑结论
 - [ ] rubric 维度 >= 3 个
 - [ ] 测试问题 >= 8 个
+- [ ] 已提交真实模型对比证据（模型名、原始输出、评分表）
 
 ## 9. 自检命令
 

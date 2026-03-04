@@ -428,8 +428,8 @@ class ResourceMonitor:
             io = psutil.disk_io_counters()
             if io:
                 return io.read_bytes / (1024 * 1024), io.write_bytes / (1024 * 1024)
-        except:
-            pass
+        except Exception:
+            return 0.0, 0.0
         return 0.0, 0.0
 
     def _sample(self):

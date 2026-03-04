@@ -108,20 +108,22 @@
 - 目标函数：
 
 ### 方法框架
-1. 模块1：[功能描述]
+1. 模块1：检索器（Retriever）
    - 输入：
    - 处理：
    - 输出：
 
-2. 模块2：[功能描述]
-   - ...
+2. 模块2：生成器（Generator）
+   - 输入：用户问题 + 检索证据
+   - 处理：基于证据进行条件生成
+   - 输出：带依据的最终回答
 
 ### 关键公式
-[公式]：[解释]
+`p(y|x) = \sum_z p(y|x,z) p(z|x)`：生成结果由输入与检索证据共同决定。
 
 ### 创新点
-1. [创新点1]：[与传统方法的区别]
-2. [创新点2]：[与传统方法的区别]
+1. 显式引入外部知识检索：降低纯参数记忆依赖。
+2. 检索与生成解耦：可独立优化召回与生成质量。
 
 ### 疑问
 - [ ] 问题1
@@ -273,14 +275,18 @@ python train.py --config baseline.yaml
 - 偏差分析
 
 依赖安装：
-pip install torch transformers datasets
+pip install torch numpy scikit-learn
 """
 
 import json
 import time
+import random
 from datetime import datetime
 from typing import Dict, Any, List
 from dataclasses import dataclass, asdict
+
+import numpy as np
+import torch
 
 
 @dataclass
@@ -311,49 +317,126 @@ class PaperReproduction:
     def __init__(self, config: ExperimentConfig):
         self.config = config
         self.results: List[ExperimentResult] = []
+        self.model = None
+        self.optimizer = None
+        self.criterion = None
+        self.train_tensors = None
+        self.test_tensors = None
 
     def prepare_data(self) -> Any:
         """准备数据"""
         print(f"[{self.config.name}] 准备数据集: {self.config.dataset}")
-        # 实际实现需要加载数据
-        return None
+        from sklearn.datasets import load_breast_cancer
+        from sklearn.model_selection import train_test_split
+        from sklearn.preprocessing import StandardScaler
+
+        random.seed(self.config.seed)
+        np.random.seed(self.config.seed)
+        torch.manual_seed(self.config.seed)
+
+        ds = load_breast_cancer()
+        x_train, x_test, y_train, y_test = train_test_split(
+            ds.data,
+            ds.target,
+            test_size=0.2,
+            random_state=self.config.seed,
+            stratify=ds.target,
+        )
+
+        scaler = StandardScaler()
+        x_train = scaler.fit_transform(x_train)
+        x_test = scaler.transform(x_test)
+
+        self.train_tensors = (
+            torch.tensor(x_train, dtype=torch.float32),
+            torch.tensor(y_train, dtype=torch.long),
+        )
+        self.test_tensors = (
+            torch.tensor(x_test, dtype=torch.float32),
+            torch.tensor(y_test, dtype=torch.long),
+        )
+        return {"train_size": len(y_train), "test_size": len(y_test)}
 
     def prepare_model(self) -> Any:
         """准备模型"""
         print(f"[{self.config.name}] 准备模型: {self.config.model}")
-        # 实际实现需要加载模型
-        return None
+        import torch.nn as nn
+        import torch.optim as optim
+
+        input_dim = self.train_tensors[0].shape[1]
+        self.model = nn.Sequential(
+            nn.Linear(input_dim, 32),
+            nn.ReLU(),
+            nn.Dropout(0.1),
+            nn.Linear(32, 2),
+        )
+        self.criterion = nn.CrossEntropyLoss()
+        self.optimizer = optim.Adam(self.model.parameters(), lr=self.config.learning_rate)
+        return self.model
 
     def train(self) -> Dict[str, float]:
         """训练模型"""
         print(f"[{self.config.name}] 开始训练...")
-        start_time = time.time()
+        from torch.utils.data import DataLoader, TensorDataset
 
-        # 模拟训练过程
+        start_time = time.time()
+        x_train, y_train = self.train_tensors
+        loader = DataLoader(
+            TensorDataset(x_train, y_train),
+            batch_size=self.config.batch_size,
+            shuffle=True,
+        )
+
+        self.model.train()
+        last_epoch_loss = 0.0
+        last_epoch_acc = 0.0
         for epoch in range(self.config.epochs):
-            print(f"  Epoch {epoch + 1}/{self.config.epochs}")
-            # 实际实现需要训练循环
-            time.sleep(0.1)  # 模拟训练时间
+            epoch_loss = 0.0
+            correct = 0
+            total = 0
+            for xb, yb in loader:
+                self.optimizer.zero_grad()
+                logits = self.model(xb)
+                loss = self.criterion(logits, yb)
+                loss.backward()
+                self.optimizer.step()
+
+                epoch_loss += loss.item() * xb.size(0)
+                pred = logits.argmax(dim=1)
+                correct += (pred == yb).sum().item()
+                total += yb.size(0)
+
+            last_epoch_loss = epoch_loss / max(1, total)
+            last_epoch_acc = correct / max(1, total)
+            print(
+                f"  Epoch {epoch + 1}/{self.config.epochs} "
+                f"loss={last_epoch_loss:.4f} acc={last_epoch_acc:.4f}"
+            )
 
         training_time = time.time() - start_time
 
-        # 模拟结果（实际实现需要真实评估）
-        metrics = {
-            "accuracy": 0.85,
-            "f1_score": 0.83,
-            "loss": 0.32
-        }
-
         return {
-            "metrics": metrics,
+            "metrics": {
+                "train_loss": round(last_epoch_loss, 4),
+                "train_accuracy": round(last_epoch_acc, 4),
+            },
             "training_time": training_time
         }
 
     def evaluate(self) -> Dict[str, float]:
         """评估模型"""
         print(f"[{self.config.name}] 评估模型...")
-        # 实际实现需要真实评估
-        return {"accuracy": 0.85, "f1_score": 0.83}
+        from sklearn.metrics import f1_score
+
+        x_test, y_test = self.test_tensors
+        self.model.eval()
+        with torch.no_grad():
+            logits = self.model(x_test)
+            pred = logits.argmax(dim=1)
+
+        acc = (pred == y_test).float().mean().item()
+        f1 = f1_score(y_test.numpy(), pred.numpy(), average="macro")
+        return {"accuracy": round(acc, 4), "f1_score": round(float(f1), 4)}
 
     def run_experiment(self) -> ExperimentResult:
         """运行完整实验"""
@@ -411,10 +494,10 @@ def main():
     # 配置实验
     config = ExperimentConfig(
         name="baseline_reproduction",
-        dataset="squad",
-        model="bert-base-uncased",
+        dataset="breast_cancer",
+        model="mlp_baseline",
         batch_size=32,
-        learning_rate=2e-5,
+        learning_rate=1e-3,
         epochs=3,
         seed=42
     )
@@ -603,20 +686,23 @@ if __name__ == "__main__":
 
 ## 偏差分析
 
-[分析偏差原因]
+主要偏差来源：  
+- 训练配置与原论文不一致（学习率、batch size、训练步数）  
+- 数据预处理流程不同（清洗规则、分词器版本）  
+- 评测集规模较小，结果方差较大
 
 ## 问题记录
 
-1. [问题描述] - [解决方案]
-2. ...
+1. 复现脚本与论文设定差异较大 - 明确标注“教学复现”并补齐偏差分析。
+2. 指标复算口径不一致 - 统一评测脚本并补充计算说明。
 
 ## 结论
 
-[复现结论]
+当前结果验证了方法链路可运行，但不代表达到论文同等 SOTA 水平；需补充真实数据与完整训练设置。
 
 ## 改进计划
 
-[后续改进方向]
+补充真实数据集、统一训练超参数、增加多随机种子对比实验。
 ```
 
 ## 5. 验收标准
@@ -626,6 +712,7 @@ if __name__ == "__main__":
 - [ ] 完成至少 1 篇论文的深度阅读笔记
 - [ ] 有复现日志和偏差解释
 - [ ] 复现关键指标或趋势
+- [ ] 提供真实训练/评估日志（仅模拟结果不计入通过）
 
 ### 5.2 进阶达成
 

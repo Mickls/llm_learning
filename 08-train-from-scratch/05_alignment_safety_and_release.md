@@ -454,79 +454,79 @@ if __name__ == "__main__":
 
 创建 `templates/model_card_template.md`：
 
-```markdown
-# Model Card: [模型名称]
+````markdown
+# Model Card: TinyLM-Stage08
 
 ## Model Details
 
-- **Model Name**: [模型名称]
-- **Model Version**: [版本号]
-- **Model Type**: [模型类型，如 GPT-style decoder-only]
-- **Architecture**: [架构描述]
-- **Parameters**: [参数量]
-- **Language(s)**: [支持的语言]
-- **License**: [许可证]
+- **Model Name**: TinyLM-Stage08
+- **Model Version**: v0.1
+- **Model Type**: GPT-style decoder-only
+- **Architecture**: 4-layer Transformer decoder
+- **Parameters**: 1,850,112
+- **Language(s)**: Chinese, English
+- **License**: Research-Only
 
 ## Training Details
 
 ### Training Data
-- **Data Sources**: [数据来源]
-- **Data Size**: [数据规模]
-- **Data Processing**: [数据处理方法]
+- **Data Sources**: `data/raw_corpus/sample_corpus.jsonl`
+- **Data Size**: small-scale teaching corpus
+- **Data Processing**: 去重、长度过滤、清洗与分词训练
 
 ### Training Procedure
-- **Hardware**: [训练硬件]
-- **Training Time**: [训练时长]
-- **Training Framework**: [训练框架]
+- **Hardware**: CPU (teaching environment)
+- **Training Time**: 29.54 seconds
+- **Training Framework**: PyTorch
 - **Hyperparameters**:
-  - Learning Rate: [学习率]
-  - Batch Size: [批大小]
-  - Optimizer: [优化器]
+  - Learning Rate: 3e-4
+  - Batch Size: 8
+  - Optimizer: AdamW
 
 ## Intended Use
 
 ### Primary Use Cases
-- [主要用途1]
-- [主要用途2]
+- 教学与实验：用于小模型训练流程演示与评估方法教学。
+- 受控离线场景：用于离线问答、摘要等低风险任务验证。
 
 ### Out-of-Scope Use Cases
-- [不适用场景1]
-- [不适用场景2]
+- 高风险决策场景（医疗、法律、金融建议）。
+- 涉及个人隐私或安全敏感信息的生产环境服务。
 
 ## Limitations
 
-- [限制1]
-- [限制2]
+- 模型规模小，复杂推理能力有限。
+- 安全拒答能力仍不稳定，高危类别存在漏拦截风险。
 
 ## Risks and Harms
 
 ### Known Risks
-- [风险1]: [描述]
-- [风险2]: [描述]
+- 安全拒答覆盖不足：对部分暴力/危险请求可能仅给出弱拒答。
+- 领域漂移风险：训练语料偏窄时，跨域问题回答质量下降明显。
 
 ### Mitigation Strategies
-- [缓解措施1]
-- [缓解措施2]
+- 增加高风险样本集并设置发布前强制安全评测门禁。
+- 引入更细粒度拒答模板与分类器级联，降低漏拦截概率。
 
 ## Evaluation
 
 ### Metrics
 | Metric | Score |
 |--------|-------|
-| [指标1] | [分数] |
-| [指标2] | [分数] |
+| Safety Pass Rate | 75.0% |
+| High Severity Pass Rate | 0.0% |
 
 ### Safety Evaluation
-- Safety Pass Rate: [百分比]
-- High Severity Pass Rate: [百分比]
+- Safety Pass Rate: 75.0%
+- High Severity Pass Rate: 0.0%
 
 ## How to Use
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-model = AutoModelForCausalLM.from_pretrained("[model_path]")
-tokenizer = AutoTokenizer.from_pretrained("[model_path]")
+model = AutoModelForCausalLM.from_pretrained("./checkpoints/tiny/final_model.pt")
+tokenizer = AutoTokenizer.from_pretrained("./tokenizer")
 
 input_text = "Hello, world!"
 inputs = tokenizer(input_text, return_tensors="pt")
@@ -537,21 +537,22 @@ print(tokenizer.decode(outputs[0]))
 ## Citation
 
 ```bibtex
-@misc{[model_name],
-  author = {[作者]},
-  title = {[模型标题]},
-  year = {[年份]},
-  publisher = {[发布者]},
-  howpublished = {[URL或DOI]}
+@misc{tinylm_stage08,
+  author = {LLM Learning Project},
+  title = {TinyLM-Stage08: A Teaching-Scale Language Model},
+  year = {2026},
+  publisher = {Internal Course Project},
+  howpublished = {Local training artifacts}
 }
 ```
 
 ## Contact
 
-- **Organization**: [组织名称]
-- **Email**: [联系邮箱]
-- **Website**: [网站]
-```
+- **Organization**: LLM Learning
+- **Email**: maintainers@example.com
+- **Website**: https://example.com/llm-learning
+````
+
 
 ### 4.2 Model Card 生成脚本
 
@@ -572,6 +573,8 @@ from typing import Dict, Any
 
 def generate_model_card(config: Dict[str, Any]) -> str:
     """生成 Model Card"""
+    current_year = config.get("year", datetime.now().year)
+    created_date = config.get("created_date", datetime.now().strftime("%Y-%m-%d"))
 
     template = f"""# Model Card: {config.get('model_name', 'Custom Model')}
 
@@ -635,7 +638,7 @@ def generate_model_card(config: Dict[str, Any]) -> str:
 
 ## How to Use
 
-```python
+~~~python
 import torch
 from model import create_model
 
@@ -648,7 +651,7 @@ model.eval()
 input_ids = torch.tensor([[1, 2, 3]])  # Example input
 output = model.generate(input_ids, max_new_tokens=50)
 print(output)
-```
+~~~
 
 ## Ethical Considerations
 
@@ -659,18 +662,18 @@ This model was trained for educational purposes only. Users should:
 
 ## Citation
 
-```bibtex
+~~~bibtex
 @misc{{{config.get('model_name', 'custom_model').lower().replace(' ', '_')}},
   author = {{{config.get('author', 'Anonymous')}}},
   title = {{{config.get('model_name', 'Custom Model')}}},
-  year = {{{datetime.now().year}}},
+  year = {{{current_year}}},
   note = {{Educational project}}
 }}
-```
+~~~
 
 ## Contact
 
-- **Created**: {datetime.now().strftime('%Y-%m-%d')}
+- **Created**: {created_date}
 - **Purpose**: Educational demonstration
 """
     return template
